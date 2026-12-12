@@ -7,8 +7,8 @@
   <meta name="description" content="Доступный дом СТ Студия. Примерьте фасады, кровлю и ламинацию окон на домах 6×9 «Барн» и «для СВОих» компании Доступный Дом СТ.">
   <title>Доступный дом СТ Студия — 3D-конструктор домов</title>
   <link rel="icon" type="image/svg+xml" href="./studio.svg">
-  <script type="module" crossorigin src="./assets/index-HviAWMEO.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-CURjlVZ_.css">
+  <script type="module" crossorigin src="./assets/index-B5hQcU3b.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-CXfizOVd.css">
 </head>
 <body>
   <header>
@@ -49,7 +49,7 @@
       <div class="dock">
         <div class="lighting" role="group" aria-label="Освещение">
           <button data-action="day" title="Дневное освещение" aria-label="День" aria-pressed="true"><i data-icon="Sun"></i></button>
-          <button data-action="dusk" title="Вечернее освещение" aria-label="Вечер" aria-pressed="false"><i data-icon="Moon"></i></button>
+          <button data-action="dusk" title="Ночное освещение" aria-label="Ночь" aria-pressed="false"><i data-icon="Moon"></i></button>
         </div>
         <div class="view-tools" role="group" aria-label="Камера">
           <button data-action="spin" aria-label="Автовращение" aria-pressed="false" data-tip="Автовращение"><i data-icon="Rotate3D"></i><span>360°</span></button>
@@ -73,7 +73,14 @@
       </div>
       <div id="toast" role="status" hidden></div>
     </section>
-    <aside id="panel" aria-label="Настройки отделки"></aside>
+    <div class="workbench">
+      <div class="editor-tabs" role="group" aria-label="Что изменить">
+        <button data-action="house" aria-pressed="true"><i data-icon="facade"></i>Отделка</button>
+        <button data-action="yard" aria-pressed="false"><i data-icon="Trees"></i>Участок</button>
+      </div>
+      <aside id="panel" aria-label="Настройки отделки"></aside>
+      <aside id="yard-panel" aria-label="Ландшафт участка" hidden></aside>
+    </div>
   </main>
   <dialog id="modal" aria-labelledby="modal-heading"></dialog>
 </body>
