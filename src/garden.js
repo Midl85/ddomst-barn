@@ -3,8 +3,9 @@ import {randomGenerator,canvas} from './textures.js'
 import {geometryKit} from './build.js'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 
-export function garden(){
+export function garden(projectId){
   const {root,add,material,batch}=geometryKit()
+  const frontSteps=projectId==='svoi'
   const scene=new T.Group()
   const rng=randomGenerator(25892)
   const {sin,cos,PI}=Math
@@ -27,13 +28,23 @@ export function garden(){
   shadow(0,0,9.15,6.23,.39,.39)
   shadow(0,0,9,6.04,.082,.72)
   shadow(-.16,3.8,3.17,1.68,.37,.31)
-  shadow(.12,3.78,2.1,1.56,.057,.69)
+  shadow(frontSteps?-.2:.12,3.78,frontSteps?2.54:2.1,1.56,.057,.69)
   const stone=material('#bfbdb4',{roughness:.93})
-  const slab=new RoundedBoxGeometry(.49,.077,1.24,2,.022)
-  for(let i=0;i<5;i++){
-    const x=-1.978-.56*i
-    add(root,slab,stone,x,.018,3.77)
-    shadow(x,3.77,.494,1.27,.048,.58)
+  if(frontSteps){
+    shadow(.416,4.96,1.24,1.03,.12,.55)
+    const slab=new RoundedBoxGeometry(1.29,.077,.46,2,.022)
+    for(let i=0;i<3;i++){
+      const z=5.61+.526*i
+      add(root,slab,stone,.42,.018,z)
+      shadow(.42,z,1.3,.47,.045,.58)
+    }
+  }else{
+    const slab=new RoundedBoxGeometry(.49,.077,1.24,2,.022)
+    for(let i=0;i<5;i++){
+      const x=-1.978-.56*i
+      add(root,slab,stone,x,.018,3.77)
+      shadow(x,3.77,.494,1.27,.048,.58)
+    }
   }
   const planter=material('#383a36',{roughness:.69})
   const rockShades=['#88837b','#9c988e','#b9b6aa','#7e7b73','#cbc8bd']
@@ -121,10 +132,19 @@ export function garden(){
   border(4.921,-.7,PI/2,.83)
   border(-2.586,-3.466,0,.98)
   border(3.03,-3.412,0,.72)
-  // Potted ornamental grass beside the door
-  add(root,new T.CylinderGeometry(.197,.136,.359,24),planter,-.432,.731,.532+3)
-  add(root,new T.CylinderGeometry(.207,.205,.046,24),planter,-.432,.9,.532+3)
-  grass(-.432,3.532,.462,.9,true)
+  if(frontSteps){
+    border(-2.797,3.503,PI,1.01)
+    bush(-1.9,3.876,.31)
+    grass(-1.693,4.14,.43)
+    grass(1.53,4.47,.53)
+    bush(1.74,4.245,.32)
+    bush(-1.27,4.854,.405)
+    shadow(-.62,4.958,.4,.4,.075,.52)
+  }
+  const potX=frontSteps?-.62:-.432, potZ=frontSteps?4.958:3.532, potY=frontSteps?0:.55
+  add(root,new T.CylinderGeometry(.197,.136,.359,24),planter,potX,potY+.181,potZ)
+  add(root,new T.CylinderGeometry(.207,.205,.046,24),planter,potX,potY+.35,potZ)
+  grass(potX,potZ,.462,potY+.35,true)
 
   const geom=new T.BufferGeometry()
   geom.setAttribute('position',new T.Float32BufferAttribute(pos,3))

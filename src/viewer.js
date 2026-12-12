@@ -1,8 +1,11 @@
 import * as T from 'three'
 import {createHouse} from './house.js'
+import {createSvoi} from './svoi.js'
 import {garden} from './garden.js'
 
-export function createViewer(container,textures,onAuto){
+const builders={barn:createHouse,svoi:createSvoi}
+
+export function createViewer(container,textures,onAuto,initialProject){
   const renderer=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'})
   renderer.shadowMap.enabled=true
   renderer.shadowMap.type=T.PCFSoftShadowMap
@@ -14,8 +17,9 @@ export function createViewer(container,textures,onAuto){
   container.append(el)
   const scene=new T.Scene()
   const camera=new T.PerspectiveCamera(26,1,.1,110)
-  const house=createHouse(textures)
-  scene.add(house.model,garden())
+  // Use one WebGL context. Only construct a design when it is first opened.
+  const models=new Map()
+  let project,house
   const hemi=new T.HemisphereLight('#f5f8ff','#e1d8cc',1.81)
   const sun=new T.DirectionalLight('#fff0d9',2.62)
   sun.position.set(-7,10,4)
@@ -27,20 +31,24 @@ export function createViewer(container,textures,onAuto){
   const bounce=new T.DirectionalLight('#e7efff',.68)
   bounce.position.set(6,5,-4)
   scene.add(hemi,sun,bounce)
-  const start={angle:-.982,pitch:.156,zoom:1,offset:0}
-  const cameraState={...start}
+  const start={zoom:1,offset:0}
+  const cameraState={}
   let quality=1,slowFrames=0,lastDraw=0
   let auto=false,frame=0,last=0,spinning=0,w=0,h=0,anim=null
   const clamp=T.MathUtils.clamp
   function draw(){
     const {angle,pitch,zoom,offset}=cameraState
     const aspect=w/h
-    const aimY=2.98+offset
+    const framing=project.camera
+    const aimY=framing.target+offset
     const compact=h<550
     const clearance=compact
       ? (window.innerHeight<=550&&w>h?108:146)
       : Math.min(236,h*.315)
-    const height=Math.max(11.82,(compact||aspect<1?13.4:15.45)/aspect,9.12*h/Math.max(145,h-clearance))
+    // Looking down brings the garden and the far eaves into the frame.
+    const tilt=Math.max(0,Math.sin(pitch)-Math.sin(framing.pitch))
+    const extent=framing.extent+(13.5-framing.extent)*tilt*1.25
+    const height=Math.max(framing.minHeight,(compact||aspect<1?13.4:15.45)/aspect,extent*h/Math.max(145,h-clearance))
     const radius=29
     camera.position.set(radius*Math.sin(angle)*Math.cos(pitch),aimY+radius*Math.sin(pitch),radius*Math.cos(angle)*Math.cos(pitch))
     camera.lookAt(0,aimY,0)
@@ -180,6 +188,23 @@ export function createViewer(container,textures,onAuto){
     renderer.shadowMap.needsUpdate=true
     schedule()
   }
+  function choose(next){
+    if(project===next)return
+    stop()
+    if(!models.has(next.id)){
+      const design=builders[next.id](textures)
+      design.model.add(garden(next.id))
+      models.set(next.id,design)
+    }
+    if(house)scene.remove(house.model)
+    project=next
+    house=models.get(project.id)
+    scene.add(house.model)
+    Object.assign(start,{angle:project.camera.angle,pitch:project.camera.pitch})
+    Object.assign(cameraState,start)
+    el.setAttribute('aria-label','3D-модель дома «'+project.name+'». Стрелки вращают дом, плюс и минус меняют масштаб.')
+    renderer.shadowMap.needsUpdate=true
+  }
   function capture(){
     const original={w,h,position:{...cameraState},ratio:renderer.getPixelRatio()}
     w=1600
@@ -204,5 +229,6 @@ export function createViewer(container,textures,onAuto){
     draw()
     return data
   }
-  return {update,reset,zoom,rotate,stop,capture,fit}
+  choose(initialProject)
+  return {choose,update,reset,zoom,rotate,stop,capture,fit}
 }

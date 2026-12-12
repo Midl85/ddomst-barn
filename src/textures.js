@@ -74,6 +74,35 @@ function pattern(kind,images){
       ctx.fillRect(x+1.6,y+2,w-3,3)
     }
     noise(ctx,rand,138)
+  }else if(kind==='shingle'){
+    // Stagger the tabs by half a module and allow each course to overlap
+    // the one below it. The outer rows and columns wrap at the texture edge.
+    const w=n/8,h=n/16
+    ctx.fillStyle='#504f50'
+    ctx.fillRect(0,0,n,n)
+    for(let row=16;row>=-1;row--)for(let col=-1;col<8;col++){
+      const x=w*(col+(row&1)*.5), y=row*h
+      const value=183+rand()*65
+      ctx.beginPath()
+      ctx.moveTo(x+2,y)
+      ctx.lineTo(x+w-2,y)
+      ctx.lineTo(x+w-2,y+h*.68)
+      ctx.lineTo(x+w*.76,y+h*1.03)
+      ctx.lineTo(x+w*.24,y+h*1.03)
+      ctx.lineTo(x+2,y+h*.68)
+      ctx.closePath()
+      ctx.lineWidth=7
+      ctx.strokeStyle='#4b4c4e'
+      ctx.stroke()
+      const gradient=ctx.createLinearGradient(x,y,x,y+h)
+      for(const [t,factor] of [[0,.5],[.23,.8],[.44,.98],[.92,1],[1,.85]]){
+        const l=Math.round(value*factor)
+        gradient.addColorStop(t,'rgb('+[l,l,l].join(',')+')')
+      }
+      ctx.fillStyle=gradient
+      ctx.fill()
+    }
+    noise(ctx,rand,96)
   }else if(kind==='siding'){
     for(let y=0;y<n;y+=64){
       const shadow=ctx.createLinearGradient(0,y,0,y+64)

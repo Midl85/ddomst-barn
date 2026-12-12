@@ -1,7 +1,7 @@
 import {icon} from './icons.js'
 import {sections,faces,finishes,palettes,colorName,colorHex,initialColor,effective} from './catalog.js'
 
-export function createPanel(container,swatch,state,change){
+export function createPanel(container,swatch,state,project,change){
   let active='facade', zone='front'
   let selected={}
   const currentZone=()=>state.uniform?(state.uniform==='side'?'side':'front'):zone
@@ -20,7 +20,7 @@ export function createPanel(container,swatch,state,change){
     if(isWall&&!state.uniform){
       html.push('<div class="zones" role="group" aria-label="Зона фасада">'+
         Object.entries(faces).map(([id,f])=>'<button data-zone="'+id+'" aria-pressed="'+(id===part)+'">'+f.title+'</button>').join('')+'</div>')
-      if(zone==='side')html.push('<p class="side-note">Вместе с боковыми стенами меняются вертикальные вставки на фронтонах.</p>')
+      if(project.inserts&&zone==='side')html.push('<p class="side-note">Вместе с боковыми стенами меняются вертикальные вставки на фронтонах.</p>')
     }
     if(choices.length>1){
       if(isWall&&state.uniform)html.push('<p class="label">Материал всего фасада</p>')
@@ -91,7 +91,8 @@ export function createPanel(container,swatch,state,change){
     render(focus,!!section||!!target)
   })
   render()
-  return {render,reset(){
+  return {reset(next=project){
+    project=next
     zone='front'
     selected={}
     active='facade'

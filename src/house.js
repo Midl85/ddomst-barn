@@ -149,7 +149,10 @@ export function createHouse(textures){
   canopy.rotation.x=.248
   box(canopy,soffit,0,-.075,.96,2.44,.15,1.97)
   box(canopy,roof,0,.029,.957,2.54,.063,2.054)
-  for(let i=-6;i<=6;i++)box(canopy,edge,.197*i,.062,.957,.027,.036,2.054)
+  const canopyRibs=group(canopy)
+  for(let i=-6;i<=6;i++)box(canopyRibs,edge,.197*i,.062,.957,.027,.036,2.054)
+  const canopyFluting=batch(canopyRibs)
+  canopy.remove(canopyRibs)
   for(const k of [-1,1]){
     box(canopy,edge,k*1.246,.023,.975,.06,.122,2.035)
     box(canopy,under,k*1.206,-.104,.974,.055,.119,1.99)
@@ -194,7 +197,7 @@ export function createHouse(textures){
   const fluting=batch(ribs)
   root.remove(ribs)
   const [guard1,seams1,guard2,seams2]=main.children
-  main.add(batch(),fluting,railing,stripes)
+  main.add(batch(),fluting,railing,stripes,canopyFluting)
   function setFinish(m,v,factor=1,texture=v[0]){
     const map=texture?textures.map(texture):null
     if(!!map!==!!m.map)m.needsUpdate=true
@@ -206,7 +209,7 @@ export function createHouse(textures){
     setFinish(front,s.front,1.21)
     setFinish(side,s.side,1.13)
     setFinish(sideEdge,s.side,.91,null)
-    setFinish(roof,s.roof,1.14,s.roof[0]==='seam'?null:'metal')
+    setFinish(roof,s.roof,1.14,s.roof[0]==='seam'?null:s.roof[0])
     setFinish(roofSeam,s.roof,1.04,null)
     setFinish(edge,s.roof,.81,null)
     setFinish(endCap,s.front,1.02,s.front[0]==='plank'?'grain':null)
@@ -218,6 +221,7 @@ export function createHouse(textures){
     trim.color.set(s.trim?colorHex(s.windows):dark)
     guard1.visible=guard2.visible=s.guard
     seams1.visible=seams2.visible=s.roof[0]==='seam'
+    canopyFluting.visible=s.roof[0]!=='shingle'
     railing.visible=s.rail
     fluting.visible=s.side[0]==='metal'
     stripes.visible=!s.uniform && (s.side[0]!==s.front[0] || s.side[1]!==s.front[1])
