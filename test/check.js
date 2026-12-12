@@ -38,7 +38,7 @@ const choose=async id=>{
   const cards=page.locator('.project-card')
   assert.equal(await cards.count(),Object.keys(projects).length)
   assert.equal(await page.locator('.project-card[aria-pressed=true]').getAttribute('data-project'),await page.locator('body').getAttribute('data-project'))
-  await cards.locator('img').evaluateAll(images=>Promise.all(images.map(image=>image.decode())))
+  await cards.locator('img').evaluateAll(images=>Promise.all(images.map(image=>{image.loading='eager';return image.decode()})))
   await page.locator('.project-card[data-project='+id+']').click()
   assert.equal(await page.locator('body').getAttribute('data-project'),id)
   assert.match(await page.locator('#view canvas').getAttribute('aria-label'),new RegExp(projects[id].name))

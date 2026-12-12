@@ -1,3 +1,5 @@
+import {designs} from './designs.js'
+
 // The order of landscapes and objects is part of the shared link format.
 export const places=['Лес','Горы','Озеро','Студия']
 export const props=[
@@ -10,7 +12,7 @@ export const props=[
 ]
 // Shared links store a 32 × 28 grid. Keep the same grid on larger plots,
 // scaling only the ground and positions, so a bench stays human-sized.
-export const yardScale=id=>id==='timbaxl'?1.4:1
+export const yardScale=id=>id==='timbaxl'?1.4:designs[id]?.scale||1
 export const capacity=20
 export const emptyPlot=()=>({bg:0,winter:false,items:[]})
 export const untouched=p=>!p||(!p.winter&&!p.bg&&!p.items.length)
@@ -18,7 +20,19 @@ export function fits(id,items,item,skip=-1){
   const {x,z,type}=item
   const scale=yardScale(id),r=props[type].r/scale
   if(Math.abs(x)>8||Math.abs(z)>7||Math.abs(x)+r>8.9||Math.abs(z)+r>7.9)return false
-  if(id==='timbaxl'){
+  if(designs[id]){
+    const distance=props[type].r+.84
+    const u=x*scale,v=z*scale
+    if(designs[id].footprints.some(([cx,cz,w,d])=>Math.abs(u-cx)<w/2+distance&&Math.abs(v-cz)<d/2+distance))return false
+    for(const door of designs[id].decks){
+      if(door.step===false)continue
+      const {cx,cz}=designs[id]
+      const sign=door.face<2?1:-1,horizontal=door.face%2===0
+      const a=u+cx-door.cx,b=v+cz-door.cz
+      const along=(horizontal?a:-b)*sign,across=(horizontal?b:a)*sign
+      if(Math.abs(along-door.step)<distance+(door.wide?door.w*.36:.63)&&Math.abs(across-door.d/2-.8)<distance+.62)return false
+    }
+  }else if(id==='timbaxl'){
     const u=x*scale,v=z*scale,d=props[type].r
     // Keep the optional carport footprint free even while it is hidden.
     if(Math.abs(u)<5.25+d&&Math.abs(v)<5.85+d)return false

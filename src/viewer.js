@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {createCatalogHouse} from './homes.js'
 import {createHouse} from './house.js'
 import {createTimba} from './timba.js'
 import {yardScale} from './plot.js'
@@ -21,7 +22,7 @@ export function createViewer(container,textures,onAuto,initialProject,onYard){
   el.setAttribute('aria-label','3D-модель дома. Используйте стрелки для вращения, плюс и минус для масштаба.')
   container.append(el)
   const scene=new T.Scene()
-  const camera=new T.PerspectiveCamera(26,1,.1,110)
+  const camera=new T.PerspectiveCamera(26,1,.1,190)
   // Use one WebGL context. Only construct a design when it is first opened.
   const models=new Map()
   let project,house
@@ -237,19 +238,36 @@ export function createViewer(container,textures,onAuto,initialProject,onYard){
     renderer.shadowMap.needsUpdate=true
     schedule()
   }
+  // Keep the most recent pair for comparisons, with a bounded GPU footprint
+  // even when visitors open the whole catalogue. Shared finish maps stay live.
+  function release(design){
+    const materials=new Set(),geometries=new Set(),maps=new Set()
+    design.model.traverse(o=>{
+      if(!o.isMesh)return
+      geometries.add(o.geometry)
+      materials.add(o.material)
+      if(o.material.map&&(o.geometry.type==='PlaneGeometry'||o.material.userData.snow))maps.add(o.material.map)
+    })
+    for(const entry of [...materials,...geometries,...maps])entry.dispose()
+    models.delete(design.id)
+  }
   function choose(next){
     if(project===next)return
     stop()
     if(!models.has(next.id)){
-      const design=builders[next.id](textures)
+      if(models.size>=2)release(models.values().next().value)
+      const design=(builders[next.id]||createCatalogHouse)(textures,next)
+      design.id=next.id
       design.snow=roofSnow(design)
-      design.garden=garden(next.id)
+      design.garden=garden(next.id,next.design)
       design.model.add(design.garden)
       models.set(next.id,design)
     }
     if(house)scene.remove(house.model)
     project=next
     house=models.get(project.id)
+    models.delete(project.id)
+    models.set(project.id,house)
     scene.add(house.model)
     lamps.clear()
     for(const position of house.lamps){
@@ -263,7 +281,8 @@ export function createViewer(container,textures,onAuto,initialProject,onYard){
     renderer.shadowMap.needsUpdate=true
   }
   function angle(name){
-    const target={entry:0,rear:Math.PI,left:-Math.PI/2,right:Math.PI/2,above:0}[name]
+    const entry=project.camera.entry||0
+    const target=entry+{entry:0,rear:Math.PI,left:-Math.PI/2,right:Math.PI/2,above:0}[name]
     const axis=cameraState.angle
     const turn=Math.atan2(Math.sin(target-axis),Math.cos(target-axis))
     const duration=matchMedia('(prefers-reduced-motion: reduce)').matches?1:520

@@ -1,5 +1,7 @@
 import {encodePlot,decodePlot} from './plot.js'
 import {defaults,encode,decode} from './catalog.js'
+import {inventory} from './inventory.js'
+import {designs} from './designs.js'
 
 export const projects = {
   barn:{
@@ -36,6 +38,50 @@ export const projects = {
   }
 }
 
+// [main finish, colour, roof colour, contrasting trim, optional side finish]
+const finishesByStyle={
+  slate:['brick',9,4],coffee:['timber',4,4],ash:['brick',9,4,false,['siding',6]],
+  red:['siding',12,4],blue:['siding',13,4],azure:['siding',17,6],yellow:['siding',15,4],
+  teal:['siding',14,4],orange:['siding',16,4],sand:['timber',7,6],cream:['siding',1,6],
+  ivory:['brick',6,6,true],granite:['brick',7,6,true],latte:['brick',8,6,true],
+  sage:['siding',10,4],tan:['brick',0,4],dust:['siding',11,4],ice:['siding',6,4],
+  barn:['plank',1,4,true,['metal',4]],whitebarn:['plank',6,5,true,['metal',5]],
+  blackbarn:['plank',2,5,true,['metal',5]],modular:['plank',11,5,true,['metal',5]],
+  modern:['plank',2,5,true,['metal',5]],graphite:['siding',5,4],
+  cedar:['timber',2,4],half:['siding',0,6,true],brick:['brick',2,4],
+  contrast:['siding',0,4,true,['timber',3]]
+}
+const numbered=(count,base)=>Array.from({length:count},(_,i)=>base+(i+1)+'.webp')
+for(const [id,slug,name,dimensions,area,floors,beds,nPlans,nViews,labels] of inventory){
+  const base='houses/'+id
+  if(!Object.hasOwn(projects,id)){
+    const design=designs[id]
+    const [main,tone,roof,dark=false,contrast]=finishesByStyle[design.finish]
+    const front=[main,tone]
+    const start={...defaults,front,side:contrast||front,uniform:!contrast,
+      roof:[design.blocks[0].tight?'seam':design.blocks[0].roof==='flat'?'metal':'tile',roof],
+      windows:['pvc',dark?3:0],soffits:['perforated',dark?4:0],
+      base:['stone',4],porch:['timber',dark?4:7],guard:false,trim:true,
+      rail:!design.decks[0]?.wide}
+    projects[id]={id,name,dimensions,area:String(area).replace('.',',')+' м²',
+      floors:floors===2?'2 этажа':'1 этаж',bedrooms:beds+(beds===1?' спальня':beds===5?' спален':' спальни'),
+      cover:base+'.webp',plans:numbered(nPlans,base+'-p'),file:id,url:'https://ddomst.ru/projects/'+slug,
+      trim:dark?'Антрацит':'Белые',zones:design.storeys?{front:'Первый этаж',side:'Второй этаж'}:
+        {front:'Передняя и задняя',side:'Боковые стены'},start,design,camera:design.camera}
+  }
+  const p=projects[id]
+  p.views=numbered(nViews,base+'-v')
+  p.planNames=labels||(nPlans===2?['1 этаж','2 этаж']:['План'])
+  p.areaValue=area
+  p.floorCount=floors
+  p.beds=beds
+  // The Sirius pages put the furnished plan under the facade thumbnails.
+  if(id.startsWith('sirius')){
+    p.plans.push(...p.views)
+    p.planNames=[...p.planNames,'План с мебелью']
+    p.views=[]
+  }
+}
 export const titleFor = p=>p.name+' '+p.dimensions+' м'
 export const statsFor = p=>[p.area,p.floors,p.bedrooms]
 export const defaultProject = projects.barn

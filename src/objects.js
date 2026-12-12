@@ -199,6 +199,7 @@ export function terrain(){
 export function roofSnow(design){
   const caps=[]
   const material=new T.MeshStandardMaterial({color:'#e4eff7',map:lawn(true),roughness:.98})
+  material.userData.snow=true
   design.model.traverse(object=>{
     if(object.material!==design.roof)return
     const cap=new T.Mesh(object.geometry,material)

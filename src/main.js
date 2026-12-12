@@ -4,6 +4,8 @@ import {emptyPlot,encodePlot,untouched,place,arrange} from './plot.js'
 import {yardPanel} from './yard-panel.js'
 import {scenery} from './landscape.js'
 import './style.css'
+import './picker.css'
+import {showCatalog,showViews} from './picker.js'
 import {makeTextures} from './textures.js'
 import {createViewer} from './viewer.js'
 import {createPanel} from './panel.js'
@@ -117,21 +119,21 @@ function stats(project){
 }
 function describe(){
   document.title=titleFor(project)+' — Доступный дом СТ Студия'
-  $('.details h1').innerHTML=project.name+' '+project.dimensions+'<span class="unit"> м</span>'
+  $('.details h1').innerHTML=project.name+' <span class="dimensions">'+project.dimensions+'<span class="unit"> м</span></span>'
+  document.body.classList.toggle('long-title',titleFor(project).length>=19)
+  document.body.classList.toggle('long-name',project.name.length>=13)
+  for(const [i,key] of ['first','second','third'].entries()){
+    action(key).hidden=i>=project.plans.length
+    action(key).textContent=project.planNames[i]||''
+  }
+  action('sources').lastChild.textContent=project.views.length?'Фасады':'Обложка'
   $('.details .stats').innerHTML=stats(project)
   $('#floor .modes').hidden=project.plans.length===1
   $('#floor').classList.toggle('single',project.plans.length===1)
   document.body.dataset.project=project.id
 }
 function catalog(){
-  const cards=Object.values(projects).map(p=>{
-    const current=p===project
-    return '<button class="project-card" data-action="choose" data-project="'+p.id+'" aria-pressed="'+current+'">'+
-      '<img src="'+asset(p.cover)+'" alt="">'+
-      (current?'<span class="selected">'+icon('Check',14)+'Выбран</span>':'')+
-      '<span class="name">'+titleFor(p)+'</span><span class="stats">'+stats(p)+'</span></button>'
-  })
-  show('Выберите дом','<div class="project-cards">'+cards.join('')+'</div>','catalog')
+  showCatalog(dialog,project,show,asset,stats)
 }
 function loadProject(next,settings,push=false,requestedPlot){
   if(dialog.open)dialog.close()
@@ -200,7 +202,8 @@ function mode(plans){
 function floor(index){
   if(!project.plans[index-1])return
   $('#plan').src=asset(project.plans[index-1])
-  $('#plan').alt=index===1?'План первого этажа':'План второго этажа'
+  $('#plan').alt=project.planNames[index-1]+' · '+project.name
+  press('third',index===3)
   press('first',index===1)
   press('second',index===2)
 }
@@ -248,7 +251,7 @@ function save(){
     '<div class="doc-title"><div><strong>Доступный дом СТ Студия</strong><h3>'+titleFor(project)+'</h3><span>'+statsFor(project).join(' · ')+'</span></div><img src="'+asset('logo.svg')+'" width="95" alt="Доступный Дом СТ"></div>'+
     (snapshot?'<img class="snapshot" src="'+snapshot+'" alt="Выбранный вариант отделки дома">':'')+
     '<dl>'+summary(state,project).map(([label,desc])=>'<div><dt>'+label+'</dt><dd>'+desc+'</dd></div>').join('')+'</dl>'+
-    '<p class="note">Модель построена по материалам каталога. Цвета и фактуры показаны ориентировочно. Уточните доступность отделки в «Доступный Дом СТ».</p>'+
+    '<p class="note">Форма дома, цвета и фактуры показаны ориентировочно. Сверяйте размеры с чертежами проекта. Уточните доступность отделки в «Доступный Дом СТ».</p>'+
     '<a href="'+project.url+'" target="_blank" rel="noopener">Проект на ddomst.ru '+icon('ArrowUpRight',16)+'</a></div>'+
     '<div class="modal-actions"><button class="btn secondary" data-action="print">'+icon('Printer',18)+'Печать / PDF</button>'+
     (snapshot?'<button class="btn primary" data-action="jpeg">'+icon('Download',18)+'Скачать JPG</button>':'')+'</div>','save')
@@ -268,7 +271,7 @@ async function jpeg(){
     ctx.textAlign=align
     ctx.fillText(txt,x,y)
   }
-  write(titleFor(project),80,119,68,800)
+  write(titleFor(project),80,119,titleFor(project).length>27?56:68,800)
   write(statsFor(project).join('   ·   '),80,180,35,500)
   ctx.drawImage(logo,1434,60,246,123)
   ctx.drawImage(img,80,240,1600,1050)
@@ -304,7 +307,7 @@ function sizeplan(){
   const large=box.classList.toggle('zoomed')
   if(large){
     box.scrollLeft=(box.scrollWidth-box.clientWidth)/2
-    box.scrollTop=(box.scrollHeight-box.clientHeight)/2
+    box.scrollTop=(box.scrollHeight-box.clientHeight)*(box.classList.contains('source-image') ? .68 : .5)
   }
 }
 const actions={
@@ -316,7 +319,8 @@ const actions={
     angles(false)
     action('angles').focus({preventScroll:true})
   },
-  projects:catalog,choose,bigplan,sizeplan,
+  projects:catalog,choose,bigplan,sizeplan,third:()=>floor(3),
+  sources:()=>showViews(dialog,project,show,asset),
   three:()=>mode(false),plans:()=>mode(true),first:()=>floor(1),second:()=>floor(2),
   spin:()=>viewer?.rotate(),more:()=>viewer?.zoom(1.2),less:()=>viewer?.zoom(1/1.2),
   home:()=>viewer?.reset(),expand:()=>expand(!document.body.classList.contains('expanded')),
@@ -368,7 +372,11 @@ document.addEventListener('keydown',e=>{
     action('angles').focus()
   }else if(e.key==='Escape'&&!dialog.open)expand(false)
 })
+dialog.addEventListener('close',()=>{
+  if(location.hash==='#catalog')history.replaceState(null,'','#'+currentCode())
+})
 window.addEventListener('hashchange',()=>{
+  if(location.hash==='#catalog')return catalog()
   const parsed=readProject(location.hash.slice(1))
   if(!!parsed?.evening!==evening)lighting(!!parsed?.evening,false)
   if(parsed)loadProject(parsed.project,parsed.settings,false,parsed.plot)
@@ -389,6 +397,7 @@ async function init(){
   viewer.update(state)
   $('#loading').hidden=true
 }
+if(location.hash==='#catalog')catalog()
 init().catch(error=>{
   console.error(error)
   $('#loading').innerHTML='Не удалось открыть 3D-модель. Проверьте поддержку WebGL 2 и обновите страницу.'

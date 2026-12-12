@@ -79,7 +79,7 @@ try{
   await action('close')
   await page.setViewportSize({width:375,height:720})
   await action('projects')
-  await page.locator('.project-card img').evaluateAll(imgs=>Promise.all(imgs.map(img=>img.decode())))
+  await page.locator('.project-card img').evaluateAll(imgs=>Promise.all(imgs.map(img=>{img.loading='eager';return img.decode()})))
   await click('project','barn')
   assert.equal(data().project.id,'barn')
   assert.ok(!('carport' in data().settings))

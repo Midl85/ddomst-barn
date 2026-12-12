@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {makeProp,terrain} from './objects.js'
+import {designs} from './designs.js'
 import {fits,props,yardScale} from './plot.js'
 
 export function yardScene(scene,camera,el,stop,draw,change){
@@ -64,7 +65,9 @@ export function yardScene(scene,camera,el,stop,draw,change){
       box.max.set(x2,height,z2)
       if(ray.intersectBox(box,pos))nearest=Math.min(nearest,pos.distanceTo(ray.origin))
     }
-    if(id==='timbaxl'){
+    if(designs[id]){
+      for(const [x,z,w,d,h] of designs[id].footprints)block(x-w/2,z-d/2,x+w/2,z+d/2,h)
+    }else if(id==='timbaxl'){
       block(-4.45,-5.075,4.45,5.075,5.59)
       block(4.45,.465,7.95,5.075,3.25)
     }else block(-4.52,-3.04,4.52,3.04,id==='barn'?5.31:3.85)

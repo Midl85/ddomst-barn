@@ -3,19 +3,21 @@ import {randomGenerator,canvas} from './textures.js'
 import {geometryKit} from './build.js'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 
-export function garden(projectId){
+export function garden(projectId,design){
   const {root,add,material,batch}=geometryKit()
   const frontSteps=projectId==='svoi'
   const scene=new T.Group()
   const rng=randomGenerator(25892)
   const {sin,cos,PI}=Math
   // Bake contact shading into a transparent floor. No visible edge to the studio.
-  const floor=canvas(1536),c=floor.getContext('2d')
-  c.scale(64,64)
-  c.translate(12,12)
+  const floor=canvas(design?1024:1536),c=floor.getContext('2d')
+  const size=design?Math.max(design.width,design.depth)+10:24
+  const pixels=floor.width/size
+  c.scale(pixels,pixels)
+  c.translate(size/2,size/2)
   function shadow(x,z,w,d,blur,strength,rotation=0){
     c.save()
-    c.filter='blur('+blur*64+'px)'
+    c.filter='blur('+blur*pixels+'px)'
     c.translate(x,z)
     c.rotate(rotation)
     c.fillStyle='rgba(40,34,25,'+strength+')'
@@ -23,7 +25,27 @@ export function garden(projectId){
     c.restore()
   }
   const timba=projectId==='timbaxl',stone=material('#bfbdb4',{roughness:.93})
-  if(timba){
+  const paths=[]
+  if(design){
+    for(const [x,z,w,d] of design.footprints){
+      shadow(x+.49,z-.25,w+.64,d+.63,.91,.26)
+      shadow(x,z,w+.14,d+.16,.286,.53)
+      shadow(x,z,w+.04,d+.04,.063,.63)
+    }
+    const slab=new RoundedBoxGeometry(1.22,.078,.426,2,.022)
+    for(const deck of design.decks){
+      if(deck.step===false)continue
+      const angle=deck.face*PI/2,u=deck.step
+      for(let j=0;j<3;j++){
+        const v=deck.d/2+1.184+.49*j
+        const x=deck.cx-design.cx+cos(angle)*u+sin(angle)*v
+        const z=deck.cz-design.cz+cos(angle)*v-sin(angle)*u
+        add(root,slab,stone,x,.018,z).rotation.y=angle
+        shadow(x,z,1.26,.446,.057,.59,angle)
+        paths.push([x,z])
+      }
+    }
+  }else if(timba){
     shadow(1.05,-.46,10.96,11.86,1.3,.24,-.05)
     for(const [x,z,w,d] of [[0,0,8.94,10.18],[6.196,2.77,3.51,4.63]]){
       shadow(x+.34,z-.18,w+.37,d+.37,.62,.48)
@@ -134,7 +156,25 @@ export function garden(projectId){
     grass(...place(-.438,.294),.246*scale)
     for(let i=0;i<9;i++)grass(...place(rng()*1.7-.85,rng()*.24+.175),(.095+rng()*.125)*scale)
   }
-  if(timba){
+  if(design){
+    const planted=[]
+    // Test planting beds against all the projecting bays, stairs and decks.
+    for(const [cx,cz,w,d] of design.footprints){
+      for(const face of [0,1,3,2]){
+        const a=face*PI/2
+        for(const sign of [-1,1]){
+          const u=sign*((face%2?d:w)/2-1.11),v=(face%2?w:d)/2+.53
+          const x=cx+cos(a)*u+sin(a)*v,z=cz+cos(a)*v-sin(a)*u
+          if(planted.length>=8||paths.some(([px,pz])=>Math.hypot(px-x,pz-z)<1.86))continue
+          if(planted.some(([px,pz])=>Math.hypot(px-x,pz-z)<1.91))continue
+          if(design.footprints.some(([px,pz,pw,pd])=>Math.abs(x-px)<pw/2+.39&&Math.abs(z-pz)<pd/2+.39))continue
+          if(design.blocks.some(b=>b.walls[0].includes('g')&&Math.abs(z-(b.z-design.cz+b.d/2))<1.4&&x<b.x-design.cx-b.w/2+4.05))continue
+          planted.push([x,z])
+          border(x,z,PI-a,.84+rng()*.16)
+        }
+      }
+    }
+  }else if(timba){
     border(-1.379,5.539,PI,.976)
     border(.693,5.525,PI,1.068)
     border(5.632,5.586,PI,1.07)
@@ -172,13 +212,14 @@ export function garden(projectId){
       shadow(-.62,4.958,.4,.4,.075,.52)
     }
   }
-  const potX=timba?2.395:frontSteps?-.62:-.432
-  const potZ=timba?4.636:frontSteps?4.958:3.532
-  const potY=timba?3.665:frontSteps?0:.55
-  add(root,new T.CylinderGeometry(.197,.136,.359,24),planter,potX,potY+.181,potZ)
-  add(root,new T.CylinderGeometry(.207,.205,.046,24),planter,potX,potY+.35,potZ)
-  grass(potX,potZ,.462,potY+.35,true)
-
+  if(!design){
+    const potX=timba?2.395:frontSteps?-.62:-.432
+    const potZ=timba?4.636:frontSteps?4.958:3.532
+    const potY=timba?3.665:frontSteps?0:.55
+    add(root,new T.CylinderGeometry(.197,.136,.359,24),planter,potX,potY+.181,potZ)
+    add(root,new T.CylinderGeometry(.207,.205,.046,24),planter,potX,potY+.35,potZ)
+    grass(potX,potZ,.462,potY+.35,true)
+  }
   const geom=new T.BufferGeometry()
   geom.setAttribute('position',new T.Float32BufferAttribute(pos,3))
   geom.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
@@ -186,7 +227,7 @@ export function garden(projectId){
   const plant=new T.Mesh(geom,new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true}))
   plant.castShadow=plant.receiveShadow=true
   scene.add(plant,batch())
-  const ao=new T.Mesh(new T.PlaneGeometry(24,24),new T.MeshBasicMaterial({map:new T.CanvasTexture(floor),transparent:true,depthWrite:false}))
+  const ao=new T.Mesh(new T.PlaneGeometry(size,size),new T.MeshBasicMaterial({map:new T.CanvasTexture(floor),transparent:true,depthWrite:false}))
   ao.rotation.x=-PI/2
   scene.add(ao)
   const snow=new T.Group()

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#ffffff">
-  <meta name="description" content="Доступный дом СТ Студия. Примерьте фасады, кровлю и ламинацию окон на домах «Барн», «для СВОих» и «Тимба XL» компании Доступный Дом СТ.">
+  <meta name="description" content="Доступный дом СТ Студия. Выберите один из 59 домов, примерьте материалы фасада и кровли, посмотрите планы и оформите участок в 3D.">
   <title>Доступный дом СТ Студия — 3D-конструктор домов</title>
   <link rel="icon" type="image/svg+xml" href="./logo.svg">
 </head>
@@ -38,9 +38,13 @@
       </div>
       <div id="floor" hidden>
         <button class="drawing" data-action="bigplan" aria-label="Увеличить план"><img id="plan" alt="План первого этажа"><i data-icon="Maximize"></i></button>
-        <div class="modes" role="group" aria-label="Выбор этажа">
-          <button data-action="first" aria-pressed="true">1 этаж</button>
-          <button data-action="second" aria-pressed="false">2 этаж</button>
+        <div class="drawing-tools">
+          <div class="modes" role="group" aria-label="Выбор планировки">
+            <button data-action="first" aria-pressed="true">1 этаж</button>
+            <button data-action="second" aria-pressed="false">2 этаж</button>
+            <button data-action="third" aria-pressed="false" hidden>План с мебелью</button>
+          </div>
+          <button class="btn secondary" data-action="sources"><i data-icon="Camera"></i>Фасады</button>
         </div>
       </div>
       <div class="dock">
