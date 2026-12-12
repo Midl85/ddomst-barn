@@ -91,6 +91,7 @@ export function createLanding(root,asset){
             <div class="model-controls">
               <div class="scene-switch" role="group" aria-label="Вид участка">
                 ${scenes.map(([id,symbol,name])=>`<button data-scene="${id}" aria-pressed="${id==='day'}">${icon(symbol,18)}${name}</button>`).join('')}
+                <button class="demo-spin" aria-label="Автовращение дома" aria-pressed="false"></button>
               </div>
               <a class="model-link" href="#${demoCode('day')}" aria-label="Открыть Барн 6 на 9 в редакторе">Барн 6×9 ${icon('ArrowUpRight',18)}</a>
             </div>
@@ -203,18 +204,55 @@ function setupDemo(root,asset){
   const note=root.querySelector('.turn-note'),forest=root.querySelector('.front-forest')
   const switches=root.querySelectorAll('[data-scene]')
   let theme='day',angle=openingAngle,drag,frame,settle,model,pending,active=false,failed=false
-  function render(){
+  const spin=root.querySelector('.demo-spin'),dialog=document.querySelector('#modal')
+  const motionPreference=matchMedia('(prefers-reduced-motion: reduce)')
+  let auto=false,visible=false,last=0
+  const canDraw=()=>active&&visible&&!document.hidden&&!dialog.open
+  function render(now=performance.now()){
     frame=0
-    if(!model||!active||!area.clientWidth)return
-    const width=drag?Math.min(area.clientWidth,850):Math.min(1700,Math.ceil(area.clientWidth*Math.max(1.6,devicePixelRatio)))
+    if(!model||!canDraw()||!area.clientWidth)return
+    if(auto){
+      // One turn per minute, independent of screen refresh rate.
+      const elapsed=now-last
+      if(last&&elapsed<32)return queue()
+      if(last)angle+=Math.min(elapsed,250)*2*Math.PI/60000
+      last=now
+    }
+    const width=drag?Math.min(area.clientWidth,850):Math.min(auto?1100:1700,Math.ceil(area.clientWidth*Math.max(1.6,devicePixelRatio)))
     model.draw(angle,theme,width)
-    canvas.hidden=false
-    poster.hidden=true
-    area.removeAttribute('aria-busy')
+    if(!poster.hidden){
+      canvas.hidden=false
+      poster.hidden=true
+      area.removeAttribute('aria-busy')
+    }
+    if(auto)queue()
   }
   function queue(){
-    if(!frame&&active)frame=requestAnimationFrame(render)
+    if(!frame&&canDraw())frame=requestAnimationFrame(render)
   }
+  function sync(){
+    last=0
+    if(!canDraw()){
+      cancelAnimationFrame(frame)
+      frame=0
+    }else if(model)queue()
+    else if(auto)turn(0)
+  }
+  function setAuto(enabled){
+    auto=enabled
+    spin.setAttribute('aria-pressed',String(auto))
+    spin.title=auto?'Остановить вращение':'Включить вращение'
+    spin.innerHTML=icon(auto?'Pause':'Rotate3D',18)
+    sync()
+  }
+  new IntersectionObserver(([entry])=>{
+    visible=entry.isIntersecting
+    sync()
+  }).observe(area)
+  document.addEventListener('visibilitychange',sync)
+  new MutationObserver(sync).observe(dialog,{attributes:true,attributeFilter:['open']})
+  motionPreference.addEventListener('change',()=>setAuto(!motionPreference.matches))
+  spin.addEventListener('click',()=>setAuto(!auto))
   function backdrop(){
     if(!forest.clientWidth)return
     const scale=Math.min(2,1800/forest.clientWidth,1024/forest.clientHeight)
@@ -229,6 +267,7 @@ function setupDemo(root,asset){
     root.querySelector('.model-link').href='#'+demoCode(theme)
     switches.forEach(btn=>btn.setAttribute('aria-pressed',btn.dataset.scene===theme))
     backdrop()
+    last=0
     if(model)queue()
     else poster.src=asset('home/'+theme+'.webp')
   }
@@ -239,11 +278,13 @@ function setupDemo(root,asset){
     if(pending)return
     area.setAttribute('aria-busy','true')
     pending=makeTextures().then(textures=>{
-      if(!active)return
+      if(!canDraw()){area.removeAttribute('aria-busy');return}
       model=createShowcase(canvas,textures)
       render()
     }).catch(()=>{
       failed=true
+      auto=false
+      spin.hidden=true
       area.removeAttribute('aria-busy')
       note.hidden=true
       area.removeAttribute('tabindex')
@@ -252,9 +293,10 @@ function setupDemo(root,asset){
     }).finally(()=>{pending=null})
   }
   for(const btn of switches)btn.addEventListener('click',()=>changeTheme(btn.dataset.scene))
-  note.addEventListener('click',()=>turn(Math.PI/4))
+  note.addEventListener('click',()=>{setAuto(false);turn(Math.PI/4)})
   area.addEventListener('pointerdown',e=>{
     if(!e.isPrimary||e.button!==0||failed)return
+    if(auto)setAuto(false)
     area.setPointerCapture(e.pointerId)
     drag={id:e.pointerId,x:e.clientX}
   })
@@ -269,6 +311,7 @@ function setupDemo(root,asset){
   area.addEventListener('keydown',e=>{
     if(['ArrowLeft','ArrowRight'].includes(e.key)){
       e.preventDefault()
+      if(auto)setAuto(false)
       turn(e.key==='ArrowRight'?.24:-.24)
     }
   })
@@ -277,12 +320,15 @@ function setupDemo(root,asset){
     if(active&&model)settle=setTimeout(queue,160)
   }).observe(area)
   return {
-    show(){active=true;queue()},
+    show(){
+      if(active)return
+      active=true
+      setAuto(!motionPreference.matches)
+    },
     hide(){
       active=false
       drag=null
-      cancelAnimationFrame(frame)
-      frame=0
+      sync()
       if(model){
         model.dispose()
         model=null

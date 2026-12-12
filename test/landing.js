@@ -5,7 +5,7 @@ import {demoPlot,demoFinish} from '../src/showcase.js'
 
 const base=process.argv[2]||'http://localhost:3000/'
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',args:['--no-sandbox','--enable-unsafe-swiftshader']})
-const page=await browser.newPage({viewport:{width:1440,height:940},reducedMotion:'reduce'})
+const page=await browser.newPage({viewport:{width:1440,height:940},reducedMotion:'no-preference'})
 page.setDefaultTimeout(45000)
 const $=s=>page.locator(s)
 const errors=[]
@@ -35,7 +35,29 @@ const checkSize=async(width,height)=>{
 }
 try{
   await page.goto(base,{waitUntil:'networkidle'})
+  const spin=$('.demo-spin')
+  const model=$('.model-turn canvas')
+  const spins=async enabled=>assert.equal(await spin.getAttribute('aria-pressed'),String(enabled))
+  await model.waitFor()
+  await spins(true)
+  const firstFrame=await model.screenshot()
+  await page.waitForTimeout(800)
+  assert.ok(!firstFrame.equals(await model.screenshot()),'The model should turn without input')
+  await spin.click()
+  await spins(false)
+  const still=await model.screenshot()
+  await page.waitForTimeout(450)
+  assert.ok(still.equals(await model.screenshot()),'Paused model should stay still')
+  await spin.click()
+  await spins(true)
+  await $('.model-turn').click()
+  await spins(false)
+  console.log('Automatic rotation, pause, restart and manual takeover passed')
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await page.reload({waitUntil:'networkidle'})
   await $('#landing').waitFor()
+  await spins(false)
+  assert.equal(await model.isVisible(),false)
   await page.evaluate(()=>document.fonts.ready)
   await $('.model-poster').evaluate(img=>img.decode())
   assert.equal(await $('#view canvas').count(),0)

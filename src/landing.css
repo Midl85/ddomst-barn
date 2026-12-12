@@ -65,7 +65,8 @@ body.landing>header,body.landing>main,body:not(.landing)>#landing{display:none!i
 .scene-switch button,.model-link{display:flex;align-items:center;gap:7px}
 .scene-switch button{height:clamp(35px,2.66vw,44px);border-radius:30px;padding:0 15px}
 .scene-switch button:hover{background:#eff6f0}
-.scene-switch button[aria-pressed=true]{color:white;background:#143f35}
+.scene-switch .demo-spin{padding:0;aspect-ratio:1;color:#17604b}
+.scene-switch [data-scene][aria-pressed=true]{color:white;background:#143f35}
 [data-theme=day] [data-scene=day] svg{color:#ffdc81}
 [data-theme=night] [data-scene=night]{background:#263f5c}
 [data-theme=winter] [data-scene=winter]{background:#346685}
@@ -239,8 +240,8 @@ body.landing>header,body.landing>main,body:not(.landing)>#landing{display:none!i
   .front-copy .solid-link,.front-copy .light-link{padding:0 .88em;gap:4px;min-height:44px}
   .front-copy p{font-size:13px}
   .front-actions svg{width:17px}
-  .model-controls{gap:11px}
-  .scene-switch button{padding:0 7px;gap:4px}
+  .model-controls{gap:8px;left:48.6%}
+  .scene-switch button{padding:0 6px;gap:4px}
   .model-link,.scene-switch{font-size:12px}
   .model-link svg{width:15px}
   .house-list{grid-auto-columns:92%}
