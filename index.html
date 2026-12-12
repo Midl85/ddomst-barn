@@ -7,8 +7,8 @@
   <meta name="description" content="Доступный дом СТ Студия. Выберите один из 59 домов, примерьте материалы фасада и кровли, посмотрите планы и оформите участок в 3D.">
   <title>Доступный дом СТ Студия — 3D-конструктор домов</title>
   <link rel="icon" type="image/svg+xml" href="./logo.svg">
-  <script type="module" crossorigin src="./assets/index-BVtPx2Cm.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-NWYchHol.css">
+  <script type="module" crossorigin src="./assets/index-DJlGrase.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-KOUJiR-o.css">
 </head>
 <body>
   <header>
@@ -17,6 +17,7 @@
       <span class="signature">Студия<svg aria-hidden="true" viewBox="0 0 100 8"><path fill="currentColor" d="M1 7Q29-2 92 1Q102 2 98 4Q45 2 2 8Z"/></svg></span>
     </a>
     <button class="btn projects-btn" data-action="projects" aria-haspopup="dialog"><i data-icon="LayoutGrid"></i><span>Выбрать дом</span><i data-icon="ChevronDown"></i></button>
+    <button class="btn create-btn" data-action="create" title="Создать свой дом" aria-label="Создать свой дом"><i data-icon="Plus"></i><span>Создать дом</span></button>
     <nav aria-label="Действия с проектом">
       <button class="btn quiet" data-action="reset" title="Сбросить настройки" aria-label="Сбросить настройки"><i data-icon="RotateCcw"></i><span>Сбросить</span></button>
       <button class="btn secondary" data-action="share" title="Поделиться проектом" aria-label="Поделиться проектом"><i data-icon="Share2"></i><span>Поделиться</span></button>
@@ -46,6 +47,7 @@
             <button data-action="second" aria-pressed="false">2 этаж</button>
             <button data-action="third" aria-pressed="false" hidden>План с мебелью</button>
           </div>
+          <button class="btn primary" data-action="editplan"><i data-icon="PencilRuler"></i>Изменить план</button>
           <button class="btn secondary" data-action="sources"><i data-icon="Camera"></i>Фасады</button>
         </div>
       </div>
@@ -74,13 +76,22 @@
           </div>
         </div>
       </div>
+      <section id="board" aria-label="Редактор комнат" hidden>
+        <div id="board-head"></div>
+        <div id="paper"></div>
+        <div id="volume" hidden></div>
+        <div id="board-foot"></div>
+      </section>
       <div id="toast" role="status" hidden></div>
     </section>
     <div class="workbench">
       <div class="editor-tabs" role="group" aria-label="Что изменить">
+        <button id="construct-tab" hidden data-action="construct" aria-pressed="false"><i data-icon="facade"></i>Дом</button>
         <button data-action="house" aria-pressed="true"><i data-icon="facade"></i>Отделка</button>
+        <button data-action="edit" aria-pressed="false"><i data-icon="plan"></i>Комнаты</button>
         <button data-action="yard" aria-pressed="false"><i data-icon="Trees"></i>Участок</button>
       </div>
+      <aside id="workshop" aria-label="Конструктор" hidden></aside>
       <aside id="panel" aria-label="Настройки отделки"></aside>
       <aside id="yard-panel" aria-label="Ландшафт участка" hidden></aside>
     </div>
