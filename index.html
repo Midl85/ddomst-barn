@@ -4,11 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#ffffff">
-  <meta name="description" content="Примерьте фасады, кровлю и ламинацию окон на двухэтажном доме Барн 6×9 компании Доступный Дом СТ.">
-  <title>Барн 6×9 — 3D-конструктор | Доступный Дом СТ</title>
+  <meta name="description" content="Примерьте фасады, кровлю и ламинацию окон на домах 6×9 «Барн» и «для СВОих» компании Доступный Дом СТ.">
+  <title>Дома 6×9 — 3D-конструктор | Доступный Дом СТ</title>
   <link rel="icon" type="image/svg+xml" href="./logo.svg">
-  <script type="module" crossorigin src="./assets/index-D2EHJsvK.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-CFGeB4A7.css">
+  <script type="module" crossorigin src="./assets/index-8NuYpmAN.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-DlkmHxXN.css">
 </head>
 <body>
   <header>
@@ -16,6 +16,7 @@
       <img src="./logo.svg" width="100" height="50" alt="Доступный Дом СТ">
     </a>
     <span class="brand-title">Конструктор домов</span>
+    <button class="btn projects-btn" data-action="projects" aria-haspopup="dialog"><i data-icon="LayoutDashboard"></i>Выбрать дом<i data-icon="ChevronDown"></i></button>
     <nav aria-label="Действия с проектом">
       <button class="btn quiet" data-action="reset" title="Сбросить настройки" aria-label="Сбросить настройки"><i data-icon="RotateCcw"></i><span>Сбросить</span></button>
       <button class="btn secondary" data-action="share" title="Поделиться проектом" aria-label="Поделиться проектом"><i data-icon="Share2"></i><span>Поделиться</span></button>
@@ -27,13 +28,9 @@
       <div id="view"></div>
       <div id="loading" role="status">Загружаем модель…</div>
       <div class="top-tools">
-        <div class="details">
-          <h1>Барн 6×9<span class="unit"> м</span></h1>
-          <div class="stats">
-            <span><i data-icon="area"></i>96,1 м²</span>
-            <span><i data-icon="Layers"></i>2 этажа</span>
-            <span><i data-icon="BedDouble"></i>3 спальни</span>
-          </div>
+        <div class="details" aria-live="polite">
+          <h1></h1>
+          <div class="stats"></div>
         </div>
         <div class="modes" role="group" aria-label="Режим просмотра">
           <button data-action="three" aria-pressed="true" aria-label="3D-вид"><i data-icon="Box"></i>3D<span>-вид</span></button>
