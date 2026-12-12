@@ -139,6 +139,7 @@ function loadProject(next,settings,push=false,requestedPlot){
   if(changed)selections.set(project.id,{settings:{...state},plot})
   project=next
   const remembered=selections.get(project.id)
+  delete state.carport
   Object.assign(state,settings||remembered?.settings||project.start)
   plot=requestedPlot||(settings?emptyPlot():remembered?.plot||{...plot,items:[]})
   selected=-1
@@ -271,8 +272,9 @@ async function jpeg(){
   write(statsFor(project).join('   ·   '),80,180,35,500)
   ctx.drawImage(logo,1434,60,246,123)
   ctx.drawImage(img,80,240,1600,1050)
-  summary(state,project).forEach(([name,desc],i)=>{
-    const y=1370+i*73
+  const rows=summary(state,project)
+  rows.forEach(([name,desc],i)=>{
+    const y=1370+i*730/rows.length
     write(name,80,y,34,500,'#535857')
     write(desc,1680,y,34,700,'#202623','right')
     ctx.fillStyle='#e5e9e6'

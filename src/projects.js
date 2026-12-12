@@ -20,6 +20,19 @@ export const projects = {
       base:['stone',4], porch:['timber',4], guard:false, trim:true
     },
     camera:{angle:-.785, pitch:.176, target:2.25, minHeight:9.94, extent:7.7}
+  },
+  timbaxl:{
+    id:'timbaxl', name:'Тимба XL', dimensions:'8,9×10,15', area:'161,4 м²', floors:'2 этажа', bedrooms:'4 спальни',
+    url:'https://ddomst.ru/projects/dom-karkasnyi-89x1015-timba-xl',
+    cover:'projects/timbaxl.webp', plans:['plan-timba-1.jpg','plan-timba-2.jpg'],
+    file:'Timba-XL', inserts:false, trim:'Белые',
+    zones:{front:'Первый этаж',side:'Второй этаж'},
+    start:{
+      ...defaults, front:['brick',0], side:['siding',5], roof:['tile',4], windows:['pvc',0],
+      soffits:['perforated',0], base:['brick',10], porch:['timber',0],
+      guard:false, trim:true, carport:true
+    },
+    camera:{angle:.33,pitch:.156,target:3.34,minHeight:12.4,extent:10.46,width:22.3}
   }
 }
 
@@ -41,7 +54,7 @@ export function readProject(code){
   const id=simple?key:split<0?defaultProject.id:key.slice(0,split)
   if(!Object.hasOwn(projects,id))return null
   const project=projects[id]
-  const settings=simple?{...project.start}:decode(key.slice(split+1))
+  const settings=simple?{...project.start}:decode(key.slice(split+1),project.start)
   if(!settings)return null
   const result={project,settings}
   if(evening)result.evening=true

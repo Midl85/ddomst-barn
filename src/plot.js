@@ -8,17 +8,29 @@ export const props=[
   {name:'Фонарь',r:.34,height:2.55,spot:[-1,6]},
   {name:'Качели',r:1.42,height:2.36,spot:[-7,4.5]}
 ]
+// Shared links store a 32 × 28 grid. Keep the same grid on larger plots,
+// scaling only the ground and positions, so a bench stays human-sized.
+export const yardScale=id=>id==='timbaxl'?1.4:1
 export const capacity=20
 export const emptyPlot=()=>({bg:0,winter:false,items:[]})
 export const untouched=p=>!p||(!p.winter&&!p.bg&&!p.items.length)
 export function fits(id,items,item,skip=-1){
   const {x,z,type}=item
-  const r=props[type].r
+  const scale=yardScale(id),r=props[type].r/scale
   if(Math.abs(x)>8||Math.abs(z)>7||Math.abs(x)+r>8.9||Math.abs(z)+r>7.9)return false
-  if(Math.abs(x)<5.22+r&&Math.abs(z)<3.86+r)return false
-  if(z>3&&z<5.24+r&&Math.abs(x)<1.55+r)return false
-  if(id==='svoi'&&z>3&&Math.abs(x-.42)<.7+r)return false
-  return !items.some((o,i)=>i!==skip&&Math.hypot(x-o.x,z-o.z)<props[o.type].r+r+.09)
+  if(id==='timbaxl'){
+    const u=x*scale,v=z*scale,d=props[type].r
+    // Keep the optional carport footprint free even while it is hidden.
+    if(Math.abs(u)<5.25+d&&Math.abs(v)<5.85+d)return false
+    if(u<0&&u>-8.72-d&&v>-5.77-d&&v<3.68+d)return false
+    if(u>0&&u<8.72+d&&v>-.22-d&&v<5.92+d)return false
+    if(v>5&&v<7.36+d&&(Math.abs(u+3.475)<1.02+d||Math.abs(u-3.2)<1.28+d))return false
+  }else{
+    if(Math.abs(x)<5.22+r&&Math.abs(z)<3.86+r)return false
+    if(z>3&&z<5.24+r&&Math.abs(x)<1.55+r)return false
+    if(id==='svoi'&&z>3&&Math.abs(x-.42)<.7+r)return false
+  }
+  return !items.some((o,i)=>i!==skip&&Math.hypot(x-o.x,z-o.z)<(props[o.type].r+.09)/scale+r)
 }
 export function place(id,items,type,where=props[type].spot){
   if(items.length>=capacity)return null
@@ -44,7 +56,7 @@ export function arrange(id,variant){
   }
   return items
 }
-// Half-metre steps keep an entire garden compact enough to send in a URL.
+// Half-grid steps keep an entire garden compact enough to send in a URL.
 export function encodePlot(p){
   if(untouched(p))return ''
   const digit=v=>v.toString(36)

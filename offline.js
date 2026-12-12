@@ -18,4 +18,4 @@ const app=html.replace(/<script [^>]+src="\.\/(assets\/[^"]+.js)"><\/script>/,(_
 }).replaceAll('"./logo.svg"','"'+assets['logo.svg']+'"')
 const licenses=['three','lucide','@fontsource-variable/onest','@fontsource-variable/caveat'].map(name=>name+'\n'+readFileSync('node_modules/'+name+'/LICENSE','utf8')).join('\n\n')
 writeFileSync('dist/LICENSES.txt',licenses)
-writeFileSync('DDOMST-6x9.html',app+'\n<!--\n'+licenses.replaceAll('--','—')+'\n-->')
+writeFileSync('DDOMST-Studio.html',app+'\n<!--\n'+licenses.replaceAll('--','—')+'\n-->')

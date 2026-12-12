@@ -197,16 +197,20 @@ export function terrain(){
 
 // Keep the selected roof finish under a separate layer of snow.
 export function roofSnow(design){
-  const group=new T.Group()
+  const caps=[]
   const material=new T.MeshStandardMaterial({color:'#e4eff7',map:lawn(true),roughness:.98})
   design.model.traverse(object=>{
     if(object.material!==design.roof)return
     const cap=new T.Mesh(object.geometry,material)
     cap.position.y=.057
     cap.receiveShadow=true
-    group.add(cap)
+    caps.push({cap,parent:object.parent})
   })
-  group.visible=false
-  design.model.add(group)
-  return group
+  // Each cap follows the visibility of the roof it belongs to, including
+  // optional additions. The meshes have already been batched in world space.
+  for(const {parent,cap} of caps){
+    parent.add(cap)
+    cap.visible=false
+  }
+  return {set visible(value){for(const {cap} of caps)cap.visible=value}}
 }

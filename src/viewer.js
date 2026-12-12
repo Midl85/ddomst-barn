@@ -1,12 +1,14 @@
 import * as T from 'three'
 import {createHouse} from './house.js'
+import {createTimba} from './timba.js'
+import {yardScale} from './plot.js'
 import {createSvoi} from './svoi.js'
 import {garden} from './garden.js'
 import {yardScene} from './yard.js'
 import {roofSnow} from './objects.js'
 import {paintLandscape} from './landscape.js'
 
-const builders={barn:createHouse,svoi:createSvoi}
+const builders={barn:createHouse,svoi:createSvoi,timbaxl:createTimba}
 
 export function createViewer(container,textures,onAuto,initialProject,onYard){
   const renderer=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'})
@@ -50,11 +52,11 @@ export function createViewer(container,textures,onAuto,initialProject,onYard){
       wide=next
       stop()
       startingView()
-      const s=wide?14:8
-      Object.assign(sun.shadow.camera,{left:-s,right:s,top:s+1,bottom:-s,far:wide?39:29})
-      sun.shadow.camera.updateProjectionMatrix()
-      sun.position.set(-7,10,4).multiplyScalar(wide?1.46:1)
     }
+    const scale=yardScale(project.id),s=(wide?14:8)*scale
+    Object.assign(sun.shadow.camera,{left:-s,right:s,top:s+1,bottom:-s,far:(wide?39:29)*scale})
+    sun.shadow.camera.updateProjectionMatrix()
+    sun.position.set(-7,10,4).multiplyScalar((wide?1.46:1)*scale)
     yard.update(project,plot,active,evening,index)
     house.snow.visible=data.winter
     house.garden.winter(data.winter)
@@ -90,11 +92,13 @@ export function createViewer(container,textures,onAuto,initialProject,onYard){
       : Math.min(266,h*.338)
     // Looking down brings the garden and the far eaves into the frame.
     const tilt=Math.max(0,Math.sin(pitch)-Math.sin(framing.pitch))
-    const extent=framing.extent+(13.5-framing.extent)*tilt*1.25
+    const scale=yardScale(project.id)
+    const extent=framing.extent+(13.5*scale-framing.extent)*tilt*1.25
+    const width=framing.width||(compact||aspect<1?13.4:15.45)
     const height=wide
-      ? Math.max(26.65/aspect,Math.max(12,5.25+21*Math.sin(pitch))*h/Math.max(130,h-clearance))
-      : Math.max(framing.minHeight,(compact||aspect<1?13.4:15.45)/aspect,extent*h/Math.max(145,h-clearance))
-    const radius=wide?46:29
+      ? scale*Math.max(26.65/aspect,Math.max(12,5.25+21*Math.sin(pitch))*h/Math.max(130,h-clearance))
+      : Math.max(framing.minHeight,width/aspect,extent*h/Math.max(145,h-clearance))
+    const radius=(wide?46:29)*scale
     camera.position.set(radius*Math.sin(angle)*Math.cos(pitch),aimY+radius*Math.sin(pitch),radius*Math.cos(angle)*Math.cos(pitch))
     camera.lookAt(0,aimY,0)
     camera.aspect=aspect

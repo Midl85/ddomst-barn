@@ -22,28 +22,45 @@ export function garden(projectId){
     c.fillRect(-w/2,-d/2,w,d)
     c.restore()
   }
-  shadow(1.59,-.76,10.96,7.86,1.37,.158,-.093)
-  shadow(.63,-.43,9.6,6.59,.66,.205)
-  shadow(.26,-.14,9.03,6.05,.34,.23)
-  shadow(0,0,9.15,6.23,.39,.39)
-  shadow(0,0,9,6.04,.082,.72)
-  shadow(-.16,3.8,3.17,1.68,.37,.31)
-  shadow(frontSteps?-.2:.12,3.78,frontSteps?2.54:2.1,1.56,.057,.69)
-  const stone=material('#bfbdb4',{roughness:.93})
-  if(frontSteps){
-    shadow(.416,4.96,1.24,1.03,.12,.55)
-    const slab=new RoundedBoxGeometry(1.29,.077,.46,2,.022)
-    for(let i=0;i<3;i++){
-      const z=5.61+.526*i
-      add(root,slab,stone,.42,.018,z)
-      shadow(.42,z,1.3,.47,.045,.58)
+  const timba=projectId==='timbaxl',stone=material('#bfbdb4',{roughness:.93})
+  if(timba){
+    shadow(1.05,-.46,10.96,11.86,1.3,.24,-.05)
+    for(const [x,z,w,d] of [[0,0,8.94,10.18],[6.196,2.77,3.51,4.63]]){
+      shadow(x+.34,z-.18,w+.37,d+.37,.62,.48)
+      shadow(x,z,w,d,.112,.72)
+    }
+    const slab=new RoundedBoxGeometry(1.56,.078,.43,2,.028)
+    for(const x of [-3.475,3.2]){
+      shadow(x,5.52,2.1,1.12,.144,.45)
+      for(let i=0;i<3;i++){
+        const z=6.294+.493*i
+        add(root,slab,stone,x,.018,z)
+        shadow(x,z,1.57,.44,.049,.52)
+      }
     }
   }else{
-    const slab=new RoundedBoxGeometry(.49,.077,1.24,2,.022)
-    for(let i=0;i<5;i++){
-      const x=-1.978-.56*i
-      add(root,slab,stone,x,.018,3.77)
-      shadow(x,3.77,.494,1.27,.048,.58)
+    shadow(1.59,-.76,10.96,7.86,1.37,.158,-.093)
+    shadow(.63,-.43,9.6,6.59,.66,.205)
+    shadow(.26,-.14,9.03,6.05,.34,.23)
+    shadow(0,0,9.15,6.23,.39,.39)
+    shadow(0,0,9,6.04,.082,.72)
+    shadow(-.16,3.8,3.17,1.68,.37,.31)
+    shadow(frontSteps?-.2:.12,3.78,frontSteps?2.54:2.1,1.56,.057,.69)
+    if(frontSteps){
+      shadow(.416,4.96,1.24,1.03,.12,.55)
+      const slab=new RoundedBoxGeometry(1.29,.077,.46,2,.022)
+      for(let i=0;i<3;i++){
+        const z=5.61+.526*i
+        add(root,slab,stone,.42,.018,z)
+        shadow(.42,z,1.3,.47,.045,.58)
+      }
+    }else{
+      const slab=new RoundedBoxGeometry(.49,.077,1.24,2,.022)
+      for(let i=0;i<5;i++){
+        const x=-1.978-.56*i
+        add(root,slab,stone,x,.018,3.77)
+        shadow(x,3.77,.494,1.27,.048,.58)
+      }
     }
   }
   const planter=material('#383a36',{roughness:.69})
@@ -117,33 +134,47 @@ export function garden(projectId){
     grass(...place(-.438,.294),.246*scale)
     for(let i=0;i<9;i++)grass(...place(rng()*1.7-.85,rng()*.24+.175),(.095+rng()*.125)*scale)
   }
-  border(-4.986,1.65,-PI/2,1.09)
-  border(-4.906,-1.84,-PI/2,.83)
-  bush(-4.912,-2.523,.254)
-  for(let i=0;i<115;i++){
-    const z=rng()*5.92-2.96,x=-4.485-rng()*.255
-    rock(x,z,.026+rng()*.063)
-    if(i%12===0)grass(x,z,rng()*.256+.051)
+  if(timba){
+    border(-1.379,5.539,PI,.976)
+    border(.693,5.525,PI,1.068)
+    border(5.632,5.586,PI,1.07)
+    border(7.451,5.544,PI,.874)
+    border(8.389,3.86,PI/2,.872)
+    border(4.966,-2.36,PI/2,1.16)
+    border(-4.926,4.16,-PI/2,.902)
+    border(-2.885,-5.562,0,1.10)
+    border(2.612,-5.58,0,.92)
+  }else{
+    border(-4.986,1.65,-PI/2,1.09)
+    border(-4.906,-1.84,-PI/2,.83)
+    bush(-4.912,-2.523,.254)
+    for(let i=0;i<115;i++){
+      const z=rng()*5.92-2.96,x=-4.485-rng()*.255
+      rock(x,z,.026+rng()*.063)
+      if(i%12===0)grass(x,z,rng()*.256+.051)
+    }
+    shadow(-4.54,0,.33,5.87,.096,.4)
+    border(2.372,3.526,PI,.932)
+    border(4.128,3.477,PI,.846)
+    grass(3.469,3.432,.775)
+    bush(4.228,3.536,.502)
+    bush(3.722,3.837,.258)
+    border(4.921,-.7,PI/2,.83)
+    border(-2.586,-3.466,0,.98)
+    border(3.03,-3.412,0,.72)
+    if(frontSteps){
+      border(-2.797,3.503,PI,1.01)
+      bush(-1.9,3.876,.31)
+      grass(-1.693,4.14,.43)
+      grass(1.53,4.47,.53)
+      bush(1.74,4.245,.32)
+      bush(-1.27,4.854,.405)
+      shadow(-.62,4.958,.4,.4,.075,.52)
+    }
   }
-  shadow(-4.54,0,.33,5.87,.096,.4)
-  border(2.372,3.526,PI,.932)
-  border(4.128,3.477,PI,.846)
-  grass(3.469,3.432,.775)
-  bush(4.228,3.536,.502)
-  bush(3.722,3.837,.258)
-  border(4.921,-.7,PI/2,.83)
-  border(-2.586,-3.466,0,.98)
-  border(3.03,-3.412,0,.72)
-  if(frontSteps){
-    border(-2.797,3.503,PI,1.01)
-    bush(-1.9,3.876,.31)
-    grass(-1.693,4.14,.43)
-    grass(1.53,4.47,.53)
-    bush(1.74,4.245,.32)
-    bush(-1.27,4.854,.405)
-    shadow(-.62,4.958,.4,.4,.075,.52)
-  }
-  const potX=frontSteps?-.62:-.432, potZ=frontSteps?4.958:3.532, potY=frontSteps?0:.55
+  const potX=timba?2.395:frontSteps?-.62:-.432
+  const potZ=timba?4.636:frontSteps?4.958:3.532
+  const potY=timba?3.665:frontSteps?0:.55
   add(root,new T.CylinderGeometry(.197,.136,.359,24),planter,potX,potY+.181,potZ)
   add(root,new T.CylinderGeometry(.207,.205,.046,24),planter,potX,potY+.35,potZ)
   grass(potX,potZ,.462,potY+.35,true)

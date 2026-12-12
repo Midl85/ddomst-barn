@@ -221,7 +221,7 @@ export function createHouse(textures){
     trim.color.set(s.trim?colorHex(s.windows):dark)
     guard1.visible=guard2.visible=s.guard
     seams1.visible=seams2.visible=s.roof[0]==='seam'
-    canopyFluting.visible=s.roof[0]!=='shingle'
+    canopyFluting.visible=['metal','seam'].includes(s.roof[0])
     railing.visible=s.rail
     fluting.visible=s.side[0]==='metal'
     stripes.visible=!s.uniform && (s.side[0]!==s.front[0] || s.side[1]!==s.front[1])

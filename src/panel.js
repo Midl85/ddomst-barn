@@ -19,7 +19,7 @@ export function createPanel(container,swatch,state,project,change){
     const html=[]
     if(isWall&&!state.uniform){
       html.push('<div class="zones" role="group" aria-label="Зона фасада">'+
-        Object.entries(faces).map(([id,f])=>'<button data-zone="'+id+'" aria-pressed="'+(id===part)+'">'+f.title+'</button>').join('')+'</div>')
+        Object.entries(faces).map(([id,f])=>'<button data-zone="'+id+'" aria-pressed="'+(id===part)+'">'+(project.zones?.[id]||f.title)+'</button>').join('')+'</div>')
       if(project.inserts&&zone==='side')html.push('<p class="side-note">Вместе с боковыми стенами меняются вертикальные вставки на фронтонах.</p>')
     }
     if(choices.length>1){
@@ -30,7 +30,7 @@ export function createPanel(container,swatch,state,project,change){
         const thumb=[id,isCurrent?pick:pref(part,id)]
         return '<button class="sample" data-material="'+id+'" aria-pressed="'+isCurrent+'">'+
           '<span class="sample-pic">'+preview(thumb,true)+(isCurrent?'<span class="check">'+icon('Check',13)+'</span>':'')+'</span>'+
-          '<span class="material-name">'+finishes[id]+'</span></button>'
+          '<span class="material-name">'+(id==='tile'?'Металло&shy;черепица':finishes[id])+'</span></button>'
       }).join('')+'</div>')
     }
     html.push('<div class="label">'+(color||'Цвет')+'<span aria-live="polite">'+colorName(state[part])+'</span></div>')
@@ -40,13 +40,17 @@ export function createPanel(container,swatch,state,project,change){
     if(isWall)html.push(toggle('uniform','Один материал на весь фасад'))
     if(key==='roof')html.push(toggle('guard','Снегозадержатели'))
     if(key==='windows')html.push(toggle('trim','Наличники в цвет рам'))
-    if(key==='porch')html.push(toggle('rail','Ограждение крыльца'))
+    if(key==='porch'){
+      html.push(toggle('rail',state.carport==null?'Ограждение крыльца':'Перила у ступеней'))
+      if(state.carport!=null)html.push(toggle('carport','Навес для автомобиля'))
+    }
     return '<div class="options">'+html.join('')+'</div>'
   }
   function render(focus='',scroll=false){
     const s=effective(state)
     container.innerHTML=Object.entries(sections).map(([key,{title,icon:symbol}])=>{
       const open=key===active
+      if(key==='porch'&&state.carport!=null)title='Терраса и навес'
       const value=key==='facade'?s.front:s[key]
       const text=key==='windows'?colorName(value):finishes[value[0]]+' · '+colorName(value)
       const description=['windows','porch'].includes(key)?colorName(value):finishes[value[0]]

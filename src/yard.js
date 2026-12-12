@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {makeProp,terrain} from './objects.js'
-import {fits,props} from './plot.js'
+import {fits,props,yardScale} from './plot.js'
 
 export function yardScene(scene,camera,el,stop,draw,change){
   const models=new Map(),items=new T.Group()
@@ -10,14 +10,14 @@ export function yardScene(scene,camera,el,stop,draw,change){
   scene.add(items,marker)
   const raycaster=new T.Raycaster(),floor=new T.Plane(new T.Vector3(0,1,0),0)
   const pos=new T.Vector3(),box=new T.Box3()
-  let editing=false,land=null,plot,id,selected=-1,drag,tap
+  let editing=false,land=null,plot,id,scale=1,selected=-1,drag,tap
   function select(index){
     selected=index
     const o=plot.items[index]
     marker.visible=editing&&!!o
     if(marker.visible){
       marker.scale.setScalar(props[o.type].r+.19)
-      marker.position.set(o.x,.04,o.z)
+      marker.position.set(o.x*scale,.04,o.z*scale)
       marker.material.color.set('#fffcc8')
     }
   }
@@ -25,6 +25,7 @@ export function yardScene(scene,camera,el,stop,draw,change){
     editing=active
     plot=data
     id=project.id
+    scale=yardScale(id)
     const wide=active||plot.items.length>0
     if(wide&&!land){
       land=terrain()
@@ -32,6 +33,7 @@ export function yardScene(scene,camera,el,stop,draw,change){
     }
     if(land){
       land.model.visible=wide
+      land.model.scale.set(scale,1,scale)
       land.set(plot.winter)
     }
     for(const [i,o] of plot.items.entries()){
@@ -44,7 +46,7 @@ export function yardScene(scene,camera,el,stop,draw,change){
         obj.name=key
         obj.add(models.get(key).clone())
       }
-      obj.position.set(o.x,0,o.z)
+      obj.position.set(o.x*scale,0,o.z*scale)
       obj.rotation.y=o.turn*Math.PI/4
     }
     while(items.children.length>plot.items.length)items.remove(items.children.at(-1))
@@ -56,12 +58,20 @@ export function yardScene(scene,camera,el,stop,draw,change){
     return raycaster.ray
   }
   function pick(ray){
-    const hit=ray.intersectBox(box.set(new T.Vector3(-4.52,0,-3.04),new T.Vector3(4.52,id==='barn'?5.31:3.85,3.04)),pos)
-    let nearest=hit?pos.distanceTo(ray.origin):Infinity,index=-1
+    let nearest=Infinity,index=-1
+    function block(x1,z1,x2,z2,height){
+      box.min.set(x1,0,z1)
+      box.max.set(x2,height,z2)
+      if(ray.intersectBox(box,pos))nearest=Math.min(nearest,pos.distanceTo(ray.origin))
+    }
+    if(id==='timbaxl'){
+      block(-4.45,-5.075,4.45,5.075,5.59)
+      block(4.45,.465,7.95,5.075,3.25)
+    }else block(-4.52,-3.04,4.52,3.04,id==='barn'?5.31:3.85)
     plot.items.forEach(({x,z,type},i)=>{
       const r=props[type].r
-      box.min.set(x-r,0,z-r)
-      box.max.set(x+r,props[type].height,z+r)
+      box.min.set(x*scale-r,0,z*scale-r)
+      box.max.set(x*scale+r,props[type].height,z*scale+r)
       if(ray.intersectBox(box,pos)&&pos.distanceTo(ray.origin)<nearest){
         nearest=pos.distanceTo(ray.origin)
         index=i
@@ -69,7 +79,7 @@ export function yardScene(scene,camera,el,stop,draw,change){
     })
     return index
   }
-  const snap=v=>Math.round(v*2)/2
+  const snap=v=>Math.round(v*2/scale)/2
   function target(ray,dx=0,dz=0){
     if(!ray.intersectPlane(floor,pos)||!plot.items[selected])return null
     const item={...plot.items[selected],x:snap(pos.x+dx),z:snap(pos.z+dz)}
@@ -88,7 +98,7 @@ export function yardScene(scene,camera,el,stop,draw,change){
     e.stopImmediatePropagation()
     stop()
     const o=plot.items[index]
-    drag={id:e.pointerId,dx:o.x-pos.x,dz:o.z-pos.z}
+    drag={id:e.pointerId,dx:o.x*scale-pos.x,dz:o.z*scale-pos.z}
     el.setPointerCapture(e.pointerId)
     el.classList.add('drag')
     select(index)
@@ -102,8 +112,8 @@ export function yardScene(scene,camera,el,stop,draw,change){
     marker.material.color.set(drag.item?'#fffcc8':'#fa754e')
     if(drag.item){
       const {x,z}=drag.item
-      items.children[selected].position.set(x,0,z)
-      marker.position.set(x,.04,z)
+      items.children[selected].position.set(x*scale,0,z*scale)
+      marker.position.set(x*scale,.04,z*scale)
     }
     draw()
   },true)

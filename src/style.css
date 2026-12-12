@@ -128,7 +128,7 @@ aside{position:relative;background:white;border-radius:24px;padding:7px var(--pa
 .side-note{font-size:13px;color:var(--gray);line-height:1.45;margin:calc(11px - var(--space)) 0 0}
 .materials{display:grid;grid-template-columns:repeat(var(--count),minmax(0,1fr));gap:12px}
 .sample{display:flex;flex-direction:column;justify-content:flex-start;gap:9px;font-weight:515;font-size:13px;line-height:1.23;letter-spacing:-.012em}
-.material-name{max-width:100%}
+.material-name{max-width:100%;overflow-wrap:anywhere;hyphens:auto}
 .sample-pic{display:block;position:relative;height:var(--thumb);width:100%}
 .sample-pic .texture{border-radius:12px}
 .check{display:grid;place-items:center;position:absolute;top:6px;right:6px;background:var(--accent);border-radius:50%;width:20px;height:20px;color:white;box-shadow:0 1px 3px #0002}
@@ -193,9 +193,20 @@ dd{font-weight:650;text-align:right}
 .plan-scroll.zoomed button{width:max(155%,730px);cursor:zoom-out}
 .plan-scroll.zoomed img{max-height:none}
 
-.catalog{width:min(824px,94vw);padding:28px}
+.catalog{width:min(1140px,94vw);padding:28px}
 .catalog .modal-head{margin-bottom:22px}
-.project-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.project-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+@media(min-width:691px) and (max-width:990px){
+  .catalog{width:min(825px,94vw)}
+  .project-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+body[data-project=timbaxl] h1{font-size:clamp(23px,2.95vw,56px)}
+@media(max-width:590px){
+  body[data-project=timbaxl] h1{font-size:clamp(17px,5.25vw,25px)}
+}
+@media(max-height:550px) and (orientation:landscape){
+  body[data-project=timbaxl] h1{font-size:clamp(14px,2.55vw,22px)}
+}
 .project-card{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;overflow:hidden;border:1px solid var(--line);border-radius:16px;background:white;text-align:left}
 .project-card:hover{border-color:var(--green);background:#f5faf7}
 .project-card[aria-pressed=true]{border-color:var(--green);box-shadow:0 0 0 1px var(--green)}
@@ -335,13 +346,22 @@ aside{display:flex;flex-direction:column}
   .view-tools button:first-child span{display:block}
   #floor{padding-top:92px}
 }
+@media(min-width:991px) and (max-width:1070px){
+  .catalog{padding:18px}
+  .project-cards{gap:12px}
+  .project-card .name{font-size:19px;padding:14px 13px 0}
+  .project-card .stats{font-size:12px;margin:9px 13px 15px}
+}
 @media(max-width:690px){
-  .project-cards{grid-template-columns:1fr;gap:15px}
+  .project-cards{grid-template-columns:1fr;gap:12px}
   .catalog{width:min(415px,94vw)}
   .catalog .modal-head{margin-bottom:15px}
-  .project-card img{height:clamp(105px,23dvh,200px);aspect-ratio:auto}
-  .project-card .name{font-size:19px}
-  .project-card .stats{font-size:13px}
+  .project-card img{height:clamp(98px,calc(30dvh - 105px),195px);aspect-ratio:auto}
+  .project-card[data-project=barn] img,.project-card[data-project=svoi] img{object-position:center 42%}
+  .project-card[data-project=timbaxl] img{object-position:center 67%}
+  .project-card .name{font-size:18px;padding:9px 13px 0}
+  .project-card .stats{font-size:13px;margin:6px 13px 10px}
+  .project-card .selected{top:7px;left:8px;font-size:11px;padding:4px 8px}
   .project-card .stats span+span{margin-left:19px}
   .project-card .stats span+span:before{left:-10px}
   nav .primary span{display:none}
@@ -406,6 +426,11 @@ aside{display:flex;flex-direction:column}
   .sample{font-size:11px}
   .materials{gap:9px}
   .modal-actions .btn{font-size:12px}
+  .catalog{padding:12px}
+  .catalog .modal-head{margin-bottom:10px}
+  .project-cards{gap:9px}
+  .project-card .name{font-size:17px}
+  .project-card .stats{margin:5px 11px 8px}
   .project-card .stats span+span{margin-left:13px}
   .project-card .stats span+span:before{left:-7px}
 }

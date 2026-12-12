@@ -59,12 +59,13 @@ function pattern(kind,images){
     }
   }else if(kind==='stone'){
     grayscale(ctx,images.stone,169,1.62)
-  }else if(kind==='brick'){
-    ctx.fillStyle='#514e4a'
+  }else if(kind==='brick'||kind==='sand'){
+    const sand=kind==='sand'
+    ctx.fillStyle=sand?'#c5b9ab':'#514e4a'
     ctx.fillRect(0,0,n,n)
     const w=128,h=51.2
     for(let row=0;row<20;row++)for(let col=-1;col<8;col++){
-      const b=148+rand()*105
+      const b=sand?186+rand()*66:148+rand()*105
       const x=w*(col+(row%2)*.5), y=row*h
       paint(ctx,b+rand()*8,b,b-rand()*12)
       ctx.fillRect(x+1.6,y+2.7,w-3,h-3)
@@ -73,7 +74,22 @@ function pattern(kind,images){
       paint(ctx,0,0,0,.26)
       ctx.fillRect(x+1.6,y+2,w-3,3)
     }
-    noise(ctx,rand,138)
+    noise(ctx,rand,sand?86:138)
+  }else if(kind==='tile'){
+    // Rolled metal tiles with vertical ribs and an overlap across each course.
+    for(let i=0;i<13;i++){
+      const w=n/13,x=i*w,g=ctx.createLinearGradient(x,0,x+w,0)
+      for(const [p,col] of [[0,'#757575'],[.11,'#fcfcfc'],[.46,'#dedede'],[.76,'#b1b1b1'],[.91,'#878787'],[1,'#686868']])g.addColorStop(p,col)
+      ctx.fillStyle=g
+      ctx.fillRect(x,0,w+1,n)
+    }
+    for(let i=0;i<7;i++){
+      const y=i*n/7,g=ctx.createLinearGradient(0,y,0,y+n/7)
+      for(const [p,col] of [[0,'#080808c7'],[.12,'#0808084a'],[.44,'#08080810'],[.95,'#ffffff0d'],[1,'#ffffff45']])g.addColorStop(p,col)
+      ctx.fillStyle=g
+      ctx.fillRect(0,y,n,n/7+1)
+    }
+    noise(ctx,rand,16)
   }else if(kind==='shingle'){
     // Stagger the tabs by half a module and allow each course to overlap
     // the one below it. The outer rows and columns wrap at the texture edge.
