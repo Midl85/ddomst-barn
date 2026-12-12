@@ -9,6 +9,7 @@
     "preview": "vite preview --host 0.0.0.0 --port 3000 --strictPort",
     "test": "node test/check.js",
     "test:catalog": "node test/catalog.js",
+    "test:workshop": "node test/workshop.js",
     "test:yard": "node test/yard.js",
     "test:timba": "node test/timba.js"
   },

@@ -3,13 +3,13 @@
 // The four elevations run clockwise from the front. Each letter is an opening
 // (see homes.js), its number the centre in percent from the left as seen from
 // outside. A slash separates storeys. Heights are estimated from elevations.
-function body(w,d,roof,h,rise,walls,x=0,z=0,extra={}){
+export function body(w,d,roof,h,rise,walls,x=0,z=0,extra={}){
   return {w,d,roof,h,rise,walls,x,z,...extra}
 }
-function deck(face,x,w,d,roof='shed',step=0,opts={}){
+export function deck(face,x,w,d,roof='shed',step=0,opts={}){
   return {face,x,w,d,roof,step,...opts}
 }
-function home(main,finish,decks=[],options={}){
+export function home(main,finish,decks=[],options={}){
   const blocks=[main,...(options.wings||[])]
   const {w,d}=main
   for(const p of decks){

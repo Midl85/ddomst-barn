@@ -38,7 +38,7 @@ export function showCatalog(dialog,project,show,asset,stats){
     menu('area','Площадь',[['small','До 100 м²'],['medium','100–149 м²'],['large','От 150 м²']])+
     menu('sort','Сортировка',[['name','По названию'],['asc','Сначала компактные'],['desc','Сначала просторные']])+
     '<button type="reset" title="Сбросить фильтры" aria-label="Сбросить фильтры">'+icon('RotateCcw',18)+'</button></form>'
-  show('Выберите дом <span class="result-count" aria-live="polite"></span>',bar+
+  show('Выберите дом <span class="result-count" aria-live="polite"></span><button class="new-project" data-action="create">'+icon('Plus',17)+'Свой дом</button>',bar+
     '<div class="picker-scroll"><div class="project-cards"></div><div class="no-projects" hidden>Подходящих домов нет<button class="btn secondary" type="button">Сбросить фильтры</button></div></div>','catalog')
   const controls=dialog.querySelector('form'),grid=dialog.querySelector('.project-cards')
   const empty=dialog.querySelector('.no-projects')

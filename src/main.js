@@ -1,10 +1,13 @@
 import '@fontsource-variable/onest'
 import '@fontsource-variable/caveat'
-import {emptyPlot,encodePlot,untouched,place,arrange} from './plot.js'
+import {emptyPlot,encodePlot,untouched,place,arrange,fits} from './plot.js'
 import {yardPanel} from './yard-panel.js'
 import {scenery} from './landscape.js'
 import './style.css'
 import './picker.css'
+import './workshop.css'
+import {createWorkshop,printPlans} from './workshop.js'
+import {builderKey,starter,ownHouse} from './creative.js'
 import {showCatalog,showViews} from './picker.js'
 import {makeTextures} from './textures.js'
 import {createViewer} from './viewer.js'
@@ -24,7 +27,15 @@ const selections=new Map()
 let plot=initial?.plot||emptyPlot(),editing=false,selected=-1
 let evening=!!initial?.evening
 const landscape=scenery($('#scenery'),$('.stage'))
-const currentCode=()=>projectCode(project,state,evening,plot)
+let workshop,ownCode=''
+const currentCode=()=>projectCode(project,state,evening,plot,workshop?.edits,workshop?.page)
+const storage='ddomst.custom.v1'
+try{ownCode=localStorage.getItem(storage)||''}catch{}
+function rememberCustom(){
+  if(!project.custom)return
+  ownCode=currentCode()
+  try{localStorage.setItem(storage,ownCode)}catch{}
+}
 let panel,viewer,toastTimer,prior
 const fileUrl=location.protocol==='file:'
 const asset=file=>window.BARN_ASSETS?.[file]||'./'+file
@@ -36,7 +47,18 @@ function drawYard(){
   viewer?.landscape(plot,editing,selected)
   if(editing)yard.render(plot,evening,selected,yardHistory.length>0)
 }
+function closeWorkshop(write=true){
+  if(!workshop?.page)return
+  workshop.show('')
+  $('#panel').hidden=false
+  viewer?.fit()
+  if(write)update()
+}
 function editYard(value){
+  closeWorkshop()
+  editYardInternal(value)
+}
+function editYardInternal(value){
   if(value&&!$('#floor').hidden)mode(false)
   editing=value
   if(!value)selected=-1
@@ -107,15 +129,28 @@ function toast(message,undo=false){
 function update(push=false){
   viewer?.update(state)
   try{
-    const code=push&&untouched(plot)&&encode(state)===encode(project.start)?project.id+(evening?'~v':''):currentCode()
+    rememberCustom()
+    const code=push&&!workshop.page&&!workshop.edits&&untouched(plot)&&encode(state)===encode(project.start)?project.id+(evening?'~v':''):currentCode()
     const method=push?'pushState':'replaceState'
     history[method](null,'','#'+code)
   }catch{}
 }
 
-function stats(project){
-  const marks=['area','Layers','BedDouble']
-  return statsFor(project).map((text,index)=>'<span>'+icon(marks[index],18)+text+'</span>').join('')
+function detailStats(){
+  const info=statsFor(project)
+  if(workshop?.edits||project.custom){
+    const n=workshop.plans.reduce((sum,g)=>sum+Object.keys(g.labels).length,0)
+    const word=n%100>=11&&n%100<=14?'помещений':n%10===1?'помещение':[2,3,4].includes(n%10)?'помещения':'помещений'
+    info[2]=n+' '+word
+  }
+  return info
+}
+function stats(project,live=false){
+  const marks=['area','Layers',live&&(project.custom||workshop.edits)?'plan':'BedDouble']
+  return (live?detailStats():statsFor(project)).map((text,index)=>'<span>'+icon(marks[index],18)+text+'</span>').join('')
+}
+function updateStats(){
+  $('.details .stats').innerHTML=stats(project,true)
 }
 function describe(){
   document.title=titleFor(project)+' — Доступный дом СТ Студия'
@@ -127,7 +162,6 @@ function describe(){
     action(key).textContent=project.planNames[i]||''
   }
   action('sources').lastChild.textContent=project.views.length?'Фасады':'Обложка'
-  $('.details .stats').innerHTML=stats(project)
   $('#floor .modes').hidden=project.plans.length===1
   $('#floor').classList.toggle('single',project.plans.length===1)
   document.body.dataset.project=project.id
@@ -135,10 +169,13 @@ function describe(){
 function catalog(){
   showCatalog(dialog,project,show,asset,stats)
 }
-function loadProject(next,settings,push=false,requestedPlot){
+function loadProject(next,settings,push=false,requestedPlot,edits,view){
+  const oldDrawing=workshop?.edits
+  closeWorkshop(false)
+  if(next.custom||view)mode(false)
   if(dialog.open)dialog.close()
   const changed=next!==project
-  if(changed)selections.set(project.id,{settings:{...state},plot})
+  if(changed&&!project.custom)selections.set(project.id,{settings:{...state},plot,edits:oldDrawing})
   project=next
   const remembered=selections.get(project.id)
   delete state.carport
@@ -154,6 +191,9 @@ function loadProject(next,settings,push=false,requestedPlot){
   viewer?.choose(project)
   drawYard()
   panel?.reset(project)
+  workshop.load(project,settings?edits:remembered?.edits,view)
+  updateStats()
+  if(editing&&!view){press('house',false);press('yard',true)}
   if(push)update(true)
   else viewer?.update(state)
 }
@@ -162,7 +202,54 @@ function choose(button){
   if(next===project)return dialog.close()
   loadProject(next,null,true)
 }
+function prepare(){
+  if(editing)editYardInternal(false)
+  if(!$('#floor').hidden)mode(false)
+  viewer?.stop()
+  $('#toast').hidden=true
+}
+function replaceShell(next){
+  project=next
+  const items=[]
+  for(const item of plot.items){
+    if(fits(next.id,items,item))items.push(item)
+    else{
+      const moved=place(next.id,items,item.type,[item.x,item.z])
+      if(moved)moved.turn=item.turn
+    }
+  }
+  plot={...plot,items}
+  selected=-1
+  yardHistory=[]
+  prior=null
+  describe()
+  viewer?.choose(next)
+  drawYard()
+  panel?.reset(project)
+}
+function reference(i){
+  const url=asset(project.plans[i])
+  show(project.name+' · '+project.planNames[i],'<div class="plan-scroll"><button data-action="sizeplan" aria-label="Изменить масштаб плана"><img src="'+url+'" alt="Исходный план"></button></div>','enlarged')
+}
+function enter(page){
+  workshop.show(page)
+  update()
+}
+function startHouse(){
+  if(dialog.open)dialog.close()
+  const p=ownHouse(builderKey(starter))
+  loadProject(p,{...p.start},true,emptyPlot(),null,'b')
+}
+function newHouse(){
+  if(!ownCode||!readProject(ownCode)?.project.custom)return startHouse()
+  if(dialog.open)dialog.close()
+  show('Свой дом','<p>В этом браузере есть свой проект. Новый дом заменит его черновик. Для хранения нескольких вариантов сохраните ссылки на них.</p>'+
+    '<div class="modal-actions"><button class="btn secondary" data-action="blank">С нуля</button><button class="btn primary" data-action="resume">Продолжить</button></div>')
+}
+workshop=createWorkshop({asset,change:()=>{updateStats();update()},replace:replaceShell,prepare,reference,toast})
 describe()
+workshop.load(project,initial?.plans,initial?.view)
+updateStats()
 function lighting(value,write=true){
   evening=value
   document.body.classList.toggle('evening',value)
@@ -177,7 +264,7 @@ function angles(open){
   action('angles').setAttribute('aria-expanded',String(open))
 }
 lighting(evening,false)
-if(initial?.plot)editYard(true)
+if(initial?.plot&&!initial.view)editYard(true)
 
 function auto(active){
   const btn=action('spin')
@@ -228,7 +315,7 @@ function sharing(){
       '<div class="modal-actions"><button class="btn secondary" data-action="import">Применить код</button><button class="btn primary" data-action="copy">'+icon('Copy',18)+'Копировать</button></div>')
     return
   }
-  show('Поделиться проектом','<p>По ссылке откроется дом «'+project.name+'» с выбранной отделкой, участком и освещением.</p>'+
+  show('Поделиться проектом','<p>По ссылке откроется дом «'+project.name+'» с планировкой, отделкой, участком и освещением.</p>'+
     '<input id="url" readonly aria-label="Ссылка на проект"><button class="btn primary" data-action="copy">'+icon('Copy',18)+'Скопировать ссылку</button>')
   $('#url').value=location.href.split('#')[0]+'#'+currentCode()
 }
@@ -246,13 +333,15 @@ async function copy(){
   action('copy').innerHTML=icon('Check')+'Скопировано'
 }
 function save(){
+  const plans=workshop.edits||((workshop.page||project.custom)?workshop.plans:null)
   const snapshot=viewer?.capture()
   show('Сохранить проект','<div class="doc">'+
-    '<div class="doc-title"><div><strong>Доступный дом СТ Студия</strong><h3>'+titleFor(project)+'</h3><span>'+statsFor(project).join(' · ')+'</span></div><img src="'+asset('logo.svg')+'" width="95" alt="Доступный Дом СТ"></div>'+
+    '<div class="doc-title"><div><strong>Доступный дом СТ Студия</strong><h3>'+titleFor(project)+'</h3><span>'+detailStats().join(' · ')+'</span></div><img src="'+asset('logo.svg')+'" width="95" alt="Доступный Дом СТ"></div>'+
     (snapshot?'<img class="snapshot" src="'+snapshot+'" alt="Выбранный вариант отделки дома">':'')+
     '<dl>'+summary(state,project).map(([label,desc])=>'<div><dt>'+label+'</dt><dd>'+desc+'</dd></div>').join('')+'</dl>'+
     '<p class="note">Форма дома, цвета и фактуры показаны ориентировочно. Сверяйте размеры с чертежами проекта. Уточните доступность отделки в «Доступный Дом СТ».</p>'+
-    '<a href="'+project.url+'" target="_blank" rel="noopener">Проект на ddomst.ru '+icon('ArrowUpRight',16)+'</a></div>'+
+    (project.custom?'':'<a href="'+project.url+'" target="_blank" rel="noopener">Проект на ddomst.ru '+icon('ArrowUpRight',16)+'</a>')+
+    (plans?printPlans(plans):'')+'</div>'+
     '<div class="modal-actions"><button class="btn secondary" data-action="print">'+icon('Printer',18)+'Печать / PDF</button>'+
     (snapshot?'<button class="btn primary" data-action="jpeg">'+icon('Download',18)+'Скачать JPG</button>':'')+'</div>','save')
 }
@@ -272,7 +361,7 @@ async function jpeg(){
     ctx.fillText(txt,x,y)
   }
   write(titleFor(project),80,119,titleFor(project).length>27?56:68,800)
-  write(statsFor(project).join('   ·   '),80,180,35,500)
+  write(detailStats().join('   ·   '),80,180,35,500)
   ctx.drawImage(logo,1434,60,246,123)
   ctx.drawImage(img,80,240,1600,1050)
   const rows=summary(state,project)
@@ -285,7 +374,7 @@ async function jpeg(){
   })
   write('Доступный дом СТ Студия',80,2141,32,735,'#076349')
   write('Цвета и фактуры ориентировочные',860,2141,27,500,'#646767','center')
-  const code=currentCode()
+  const code=workshop.edits||project.custom||workshop.page?'Планировка в PDF':currentCode()
   if(code.length>29){
     ctx.fillStyle='#646767'
     ctx.font='500 23px "Onest Variable", sans-serif'
@@ -311,7 +400,16 @@ function sizeplan(){
   }
 }
 const actions={
-  house:()=>editYard(false),yard:()=>editYard(true),
+  create:newHouse,blank:startHouse,resume:()=>{
+    const saved=readProject(ownCode)
+    if(!saved?.project.custom)return startHouse()
+    lighting(!!saved.evening,false)
+    loadProject(saved.project,saved.settings,true,saved.plot||emptyPlot(),saved.plans,saved.view||'b')
+  },
+  outside:()=>{if(project.custom)enter('b');else editYard(false)},
+  edit:()=>enter('1'),construct:()=>enter('b'),
+  editplan:()=>enter(project.floorCount===2&&action('second').getAttribute('aria-pressed')==='true'?'2':'1'),
+  house:()=>{editYard(false);mode(false)},yard:()=>editYard(true),
   day:()=>lighting(false),dusk:()=>lighting(true),
   angles:()=>angles($('#angles-menu').hidden),
   angle:button=>{
@@ -321,7 +419,7 @@ const actions={
   },
   projects:catalog,choose,bigplan,sizeplan,third:()=>floor(3),
   sources:()=>showViews(dialog,project,show,asset),
-  three:()=>mode(false),plans:()=>mode(true),first:()=>floor(1),second:()=>floor(2),
+  three:()=>mode(false),plans:()=>{if(project.custom)return enter('1');closeWorkshop();mode(true)},first:()=>floor(1),second:()=>floor(2),
   spin:()=>viewer?.rotate(),more:()=>viewer?.zoom(1.2),less:()=>viewer?.zoom(1/1.2),
   home:()=>viewer?.reset(),expand:()=>expand(!document.body.classList.contains('expanded')),
   share:sharing,copy,save,jpeg,print:()=>window.print(),close:()=>dialog.close(),
@@ -329,10 +427,11 @@ const actions={
     const parsed=readProject($('#url').value.trim())
     if(!parsed){$('#url').setCustomValidity('Проверьте код проекта');$('#url').reportValidity();return}
     lighting(!!parsed.evening,false)
-    loadProject(parsed.project,parsed.settings,true,parsed.plot)
+    loadProject(parsed.project,parsed.settings,true,parsed.plot,parsed.plans,parsed.view)
     mode(false)
   },
   reset:()=>{
+    if(workshop.page&&workshop.page!=='b')return $('#workshop [data-tool=reset]').click()
     prior={settings:{...state},plot,evening}
     plot=emptyPlot()
     selected=-1
@@ -379,9 +478,9 @@ window.addEventListener('hashchange',()=>{
   if(location.hash==='#catalog')return catalog()
   const parsed=readProject(location.hash.slice(1))
   if(!!parsed?.evening!==evening)lighting(!!parsed?.evening,false)
-  if(parsed)loadProject(parsed.project,parsed.settings,false,parsed.plot)
+  if(parsed)loadProject(parsed.project,parsed.settings,false,parsed.plot,parsed.plans,parsed.view)
   else loadProject(defaultProject,defaultProject.start)
-  editYard(!!parsed?.plot)
+  if(!parsed?.view)editYard(!!parsed?.plot)
 })
 async function init(){
   const textures=await makeTextures()
@@ -396,6 +495,7 @@ async function init(){
   drawYard()
   viewer.update(state)
   $('#loading').hidden=true
+  if(project.custom&&!ownCode)rememberCustom()
 }
 if(location.hash==='#catalog')catalog()
 init().catch(error=>{

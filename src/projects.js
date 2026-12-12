@@ -1,3 +1,5 @@
+import {ownHouse,starter,builderKey} from './creative.js'
+import {encodeFloors,decodeFloors} from './partitions.js'
 import {encodePlot,decodePlot} from './plot.js'
 import {defaults,encode,decode} from './catalog.js'
 import {inventory} from './inventory.js'
@@ -88,21 +90,38 @@ export const defaultProject = projects.barn
 
 // Keep old Barn codes byte-for-byte compatible. Compact hashes such as
 // #svoi select an unmodified design, even in the standalone HTML file.
-export function projectCode(project,settings,evening=false,plot){
-  return (project===defaultProject?'':project.id+'-')+encode(settings)+encodePlot(plot)+(evening?'~v':'')
+export function projectCode(project,settings,evening=false,plot,plans=null,mode=''){
+  const edits=plans?'~f'+encodeFloors(plans):''
+  const page=mode?'~e'+mode:''
+  return (project===defaultProject?'':project.id+'-')+encode(settings)+encodePlot(plot)+(evening?'~v':'')+edits+page
 }
 export function readProject(code){
+  if(code==='create')code=builderKey(starter)+'~eb'
+  const view=code.match(/~e([b12])$/)?.[1]
+  if(view)code=code.slice(0,-3)
+  const [base,drawing,...extra]=code.split('~f')
+  if(extra.length)return null
+  code=base
   const evening=code.endsWith('~v')
   const parts=(evening?code.slice(0,-2):code).split('~p')
   if(parts.length>2)return null
   const key=parts[0],split=key.indexOf('-')
-  const simple=Object.hasOwn(projects,key)
+  const simple=Object.hasOwn(projects,key)||key.startsWith('my')&&split<0
   const id=simple?key:split<0?defaultProject.id:key.slice(0,split)
-  if(!Object.hasOwn(projects,id))return null
-  const project=projects[id]
+  const project=Object.hasOwn(projects,id)?projects[id]:ownHouse(id)
+  if(!project)return null
   const settings=simple?{...project.start}:decode(key.slice(split+1),project.start)
   if(!settings)return null
   const result={project,settings}
+  if(drawing!==undefined){
+    const plans=decodeFloors(project,drawing)
+    if(!plans)return null
+    result.plans=plans
+  }
+  if(view){
+    if(view==='b'?!project.custom:Number(view)>project.floorCount)return null
+    result.view=view
+  }
   if(evening)result.evening=true
   if(parts.length===2){
     result.plot=decodePlot(id,parts[1])
