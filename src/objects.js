@@ -143,7 +143,7 @@ export function makeProp(type,winter,night){
   return model
 }
 
-function lawn(winter){
+export function lawn(winter){
   const c=canvas(768),ctx=c.getContext('2d'),rand=randomGenerator(189)
   ctx.fillStyle=winter?'#dce7f1':'#83a75c'
   ctx.fillRect(0,0,768,768)

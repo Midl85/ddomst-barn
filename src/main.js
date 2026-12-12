@@ -15,7 +15,10 @@ import {createPanel} from './panel.js'
 import {encode,summary} from './catalog.js'
 import {projects,defaultProject,titleFor,statsFor,projectCode,readProject} from './projects.js'
 import {icon} from './icons.js'
+import {createLanding,rememberRecent} from './landing.js'
 
+const isHome=()=>!location.hash||location.hash==='#home'
+const onLanding=()=>document.body.classList.contains('landing')
 const $=selector=>document.querySelector(selector)
 const action=id=>$('[data-action="'+id+'"]')
 const press=(id,value)=>action(id).setAttribute('aria-pressed',String(value))
@@ -133,6 +136,7 @@ function update(push=false){
     const code=push&&!workshop.page&&!workshop.edits&&untouched(plot)&&encode(state)===encode(project.start)?project.id+(evening?'~v':''):currentCode()
     const method=push?'pushState':'replaceState'
     history[method](null,'','#'+code)
+    rememberRecent(code)
   }catch{}
 }
 
@@ -167,7 +171,7 @@ function describe(){
   document.body.dataset.project=project.id
 }
 function catalog(){
-  showCatalog(dialog,project,show,asset,stats)
+  showCatalog(dialog,onLanding()?null:project,show,asset,stats)
 }
 function loadProject(next,settings,push=false,requestedPlot,edits,view){
   const oldDrawing=workshop?.edits
@@ -199,6 +203,7 @@ function loadProject(next,settings,push=false,requestedPlot,edits,view){
 }
 function choose(button){
   const next=projects[button.dataset.project]
+  if(onLanding())return location.replace('#'+next.id)
   if(next===project)return dialog.close()
   loadProject(next,null,true)
 }
@@ -241,6 +246,7 @@ function startHouse(){
   loadProject(p,{...p.start},true,emptyPlot(),null,'b')
 }
 function newHouse(){
+  if(onLanding())return location.replace('#create')
   if(!ownCode||!readProject(ownCode)?.project.custom)return startHouse()
   if(dialog.open)dialog.close()
   show('Свой дом','<p>В этом браузере есть свой проект. Новый дом заменит его черновик. Для хранения нескольких вариантов сохраните ссылки на них.</p>'+
@@ -472,18 +478,46 @@ document.addEventListener('keydown',e=>{
   }else if(e.key==='Escape'&&!dialog.open)expand(false)
 })
 dialog.addEventListener('close',()=>{
-  if(location.hash==='#catalog')history.replaceState(null,'','#'+currentCode())
+  if(location.hash!=='#catalog')return
+  if(onLanding())history.back()
+  else history.replaceState(null,'','#'+currentCode())
 })
+let landing,started=false
+function showHome(){
+  if(dialog.open)dialog.close()
+  viewer?.stop()
+  closeWorkshop(false)
+  expand(false)
+  angles(false)
+  document.body.classList.add('landing')
+  landing??=createLanding($('#landing'),asset)
+  landing.show()
+}
 window.addEventListener('hashchange',()=>{
-  if(location.hash==='#catalog')return catalog()
+  if(isHome())return showHome()
+  const fromHome=onLanding()
+  // Keep the landing under the picker until the visitor chooses a house.
+  if(fromHome&&location.hash==='#catalog')return catalog()
+  if(fromHome){
+    landing.hide()
+    document.body.classList.remove('landing')
+    mode(false)
+  }
+  if(location.hash==='#catalog'){
+    startEditor()
+    return catalog()
+  }
   const parsed=readProject(location.hash.slice(1))
   if(!!parsed?.evening!==evening)lighting(!!parsed?.evening,false)
   if(parsed)loadProject(parsed.project,parsed.settings,false,parsed.plot,parsed.plans,parsed.view)
   else loadProject(defaultProject,defaultProject.start)
   if(!parsed?.view)editYard(!!parsed?.plot)
+  if(fromHome&&location.hash==='#create'&&readProject(ownCode)?.project.custom)newHouse()
+  startEditor()
 })
 async function init(){
   const textures=await makeTextures()
+  if(onLanding()){started=false;return}
   panel=createPanel($('#panel'),textures.swatch,state,project,(key,value)=>{
     $('#toast').hidden=true
     state[key]=value
@@ -495,10 +529,19 @@ async function init(){
   drawYard()
   viewer.update(state)
   $('#loading').hidden=true
-  if(project.custom&&!ownCode)rememberCustom()
 }
-if(location.hash==='#catalog')catalog()
-init().catch(error=>{
-  console.error(error)
-  $('#loading').innerHTML='Не удалось открыть 3D-модель. Проверьте поддержку WebGL 2 и обновите страницу.'
-})
+function startEditor(){
+  if(project.custom&&!ownCode)rememberCustom()
+  if(started)return
+  started=true
+  init().catch(error=>{
+    started=false
+    console.error(error)
+    $('#loading').innerHTML='Не удалось открыть 3D-модель. Проверьте поддержку WebGL 2 и обновите страницу.'
+  })
+}
+if(isHome())showHome()
+else{
+  if(location.hash==='#catalog')catalog()
+  startEditor()
+}

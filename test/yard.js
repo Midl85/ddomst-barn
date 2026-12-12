@@ -35,7 +35,7 @@ const shot=async n=>{
   console.log(n,page.url())
 }
 try{
-  await page.goto(url,{waitUntil:'networkidle'})
+  await page.goto(url+'#barn',{waitUntil:'networkidle'})
   await page.locator('#view canvas').waitFor()
   await action('yard')
   await yard('arrange')

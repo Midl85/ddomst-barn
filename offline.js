@@ -1,4 +1,4 @@
-import {readFileSync,writeFileSync} from 'node:fs'
+import {readFileSync,writeFileSync,readdirSync} from 'node:fs'
 import {places,props} from './src/plot.js'
 import {projects} from './src/projects.js'
 const read=file=>readFileSync('dist/'+file)
@@ -6,7 +6,7 @@ const mime={svg:'image/svg+xml',webp:'image/webp',jpg:'image/jpeg',woff2:'font/w
 function data(file){
   return 'data:'+mime[file.split('.').pop()]+';base64,'+read(file).toString('base64')
 }
-const images=[...places.map((_,i)=>'yard/place-'+i+'.webp'),...props.map((_,i)=>'yard/item-'+i+'.webp'),'logo.svg',...Object.values(projects).flatMap(p=>[p.cover,...p.plans,...p.views]),'maps/japanese_cedar_planks.webp','maps/rock_wall_06.webp','maps/pine_picnic.webp']
+const images=[...readdirSync("dist/home").map(n=>"home/"+n),...places.map((_,i)=>'yard/place-'+i+'.webp'),...props.map((_,i)=>'yard/item-'+i+'.webp'),'logo.svg',...Object.values(projects).flatMap(p=>[p.cover,...p.plans,...p.views]),'maps/japanese_cedar_planks.webp','maps/rock_wall_06.webp','maps/pine_picnic.webp']
 const assets=Object.fromEntries(images.map(name=>[name,data(name)]))
 const html=read('index.html').toString()
 const app=html.replace(/<script [^>]+src="\.\/(assets\/[^"]+.js)"><\/script>/,(_,path)=>{

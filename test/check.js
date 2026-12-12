@@ -45,7 +45,7 @@ const choose=async id=>{
   assert.equal(await page.locator('#view canvas').count(),1)
 }
 try{
-  await page.goto(source,{waitUntil:'networkidle'})
+  await page.goto(source+'#barn',{waitUntil:'networkidle'})
   await page.locator('#view canvas').waitFor()
   await shot('initial')
   assert.match(await page.title(),/Доступный дом СТ Студия/)
