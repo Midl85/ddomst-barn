@@ -267,5 +267,5 @@ export function createSvoi(textures){
     movable.rails.visible=s.rail
     movable.seams.visible=s.roof[0]==='seam'
   }
-  return {model,update,glass,lamps:[[-.54,2.36,3.55],...[-1,1].flatMap(s=>[-2.408,2.408].map(z=>[s*5.04,2.5,z]))]}
+  return {model,update,glass,roof,lamps:[[-.54,2.36,3.55],...[-1,1].flatMap(s=>[-2.408,2.408].map(z=>[s*5.04,2.5,z]))]}
 }

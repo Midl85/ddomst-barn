@@ -1,3 +1,4 @@
+import {encodePlot,decodePlot} from './plot.js'
 import {defaults,encode,decode} from './catalog.js'
 
 export const projects = {
@@ -28,21 +29,25 @@ export const defaultProject = projects.barn
 
 // Keep old Barn codes byte-for-byte compatible. Compact hashes such as
 // #svoi select an unmodified design, even in the standalone HTML file.
-export function projectCode(project,settings,evening=false){
-  return (project===defaultProject?'':project.id+'-')+encode(settings)+(evening?'~v':'')
+export function projectCode(project,settings,evening=false,plot){
+  return (project===defaultProject?'':project.id+'-')+encode(settings)+encodePlot(plot)+(evening?'~v':'')
 }
 export function readProject(code){
-  if(code.endsWith('~v')&&!code.slice(0,-2).includes('~')){
-    const model=readProject(code.slice(0,-2))
-    return model?{...model,evening:true}:null
-  }
-  if(Object.hasOwn(projects,code)){
-    const project=projects[code]
-    return {project,settings:{...project.start}}
-  }
-  const split=code.indexOf('-')
-  const id=split<0?defaultProject.id:code.slice(0,split)
+  const evening=code.endsWith('~v')
+  const parts=(evening?code.slice(0,-2):code).split('~p')
+  if(parts.length>2)return null
+  const key=parts[0],split=key.indexOf('-')
+  const simple=Object.hasOwn(projects,key)
+  const id=simple?key:split<0?defaultProject.id:key.slice(0,split)
   if(!Object.hasOwn(projects,id))return null
-  const settings=decode(code.slice(split+1))
-  return settings?{project:projects[id],settings}:null
+  const project=projects[id]
+  const settings=simple?{...project.start}:decode(key.slice(split+1))
+  if(!settings)return null
+  const result={project,settings}
+  if(evening)result.evening=true
+  if(parts.length===2){
+    result.plot=decodePlot(id,parts[1])
+    if(!result.plot)return null
+  }
+  return result
 }

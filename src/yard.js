@@ -1,0 +1,126 @@
+import * as T from 'three'
+import {makeProp,terrain} from './objects.js'
+import {fits,props} from './plot.js'
+
+export function yardScene(scene,camera,el,stop,draw,change){
+  const models=new Map(),items=new T.Group()
+  const marker=new T.Mesh(new T.RingGeometry(.89,1,64),new T.MeshBasicMaterial({color:'#fffcc8',side:T.DoubleSide}))
+  marker.rotation.x=-Math.PI/2
+  marker.visible=false
+  scene.add(items,marker)
+  const raycaster=new T.Raycaster(),floor=new T.Plane(new T.Vector3(0,1,0),0)
+  const pos=new T.Vector3(),box=new T.Box3()
+  let editing=false,land=null,plot,id,selected=-1,drag,tap
+  function select(index){
+    selected=index
+    const o=plot.items[index]
+    marker.visible=editing&&!!o
+    if(marker.visible){
+      marker.scale.setScalar(props[o.type].r+.19)
+      marker.position.set(o.x,.04,o.z)
+      marker.material.color.set('#fffcc8')
+    }
+  }
+  function update(project,data,active,night,index){
+    editing=active
+    plot=data
+    id=project.id
+    const wide=active||plot.items.length>0
+    if(wide&&!land){
+      land=terrain()
+      scene.add(land.model)
+    }
+    if(land){
+      land.model.visible=wide
+      land.set(plot.winter)
+    }
+    for(const [i,o] of plot.items.entries()){
+      const key=o.type+'-'+plot.winter+'-'+(o.type===4&&night)
+      if(!models.has(key))models.set(key,makeProp(o.type,plot.winter,night))
+      if(!items.children[i])items.add(new T.Group())
+      const obj=items.children[i]
+      if(obj.name!==key){
+        obj.clear()
+        obj.name=key
+        obj.add(models.get(key).clone())
+      }
+      obj.position.set(o.x,0,o.z)
+      obj.rotation.y=o.turn*Math.PI/4
+    }
+    while(items.children.length>plot.items.length)items.remove(items.children.at(-1))
+    select(index)
+  }
+  function cast(e){
+    const rect=el.getBoundingClientRect()
+    raycaster.setFromCamera({x:(e.clientX-rect.left)*2/rect.width-1,y:1-(e.clientY-rect.top)*2/rect.height},camera)
+    return raycaster.ray
+  }
+  function pick(ray){
+    const hit=ray.intersectBox(box.set(new T.Vector3(-4.52,0,-3.04),new T.Vector3(4.52,id==='barn'?5.31:3.85,3.04)),pos)
+    let nearest=hit?pos.distanceTo(ray.origin):Infinity,index=-1
+    plot.items.forEach(({x,z,type},i)=>{
+      const r=props[type].r
+      box.min.set(x-r,0,z-r)
+      box.max.set(x+r,props[type].height,z+r)
+      if(ray.intersectBox(box,pos)&&pos.distanceTo(ray.origin)<nearest){
+        nearest=pos.distanceTo(ray.origin)
+        index=i
+      }
+    })
+    return index
+  }
+  const snap=v=>Math.round(v*2)/2
+  function target(ray,dx=0,dz=0){
+    if(!ray.intersectPlane(floor,pos)||!plot.items[selected])return null
+    const item={...plot.items[selected],x:snap(pos.x+dx),z:snap(pos.z+dz)}
+    return fits(id,plot.items,item,selected)?item:null
+  }
+  el.addEventListener('pointerdown',e=>{
+    if(!editing||e.button!==0)return
+    if(!e.isPrimary){tap=null;return}
+    const ray=cast(e),index=pick(ray)
+    tap=null
+    if(index<0){
+      tap={x:e.clientX,y:e.clientY,id:e.pointerId}
+      return
+    }
+    if(!ray.intersectPlane(floor,pos))return
+    e.stopImmediatePropagation()
+    stop()
+    const o=plot.items[index]
+    drag={id:e.pointerId,dx:o.x-pos.x,dz:o.z-pos.z}
+    el.setPointerCapture(e.pointerId)
+    el.classList.add('drag')
+    select(index)
+    change('select',index)
+  },true)
+  el.addEventListener('pointermove',e=>{
+    if(tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>5)tap=null
+    if(!drag||drag.id!==e.pointerId||!editing)return
+    e.stopImmediatePropagation()
+    drag.item=target(cast(e),drag.dx,drag.dz)
+    marker.material.color.set(drag.item?'#fffcc8':'#fa754e')
+    if(drag.item){
+      const {x,z}=drag.item
+      items.children[selected].position.set(x,0,z)
+      marker.position.set(x,.04,z)
+    }
+    draw()
+  },true)
+  function release(e){
+    if(drag&&drag.id===e.pointerId){
+      const item=drag.item
+      drag=null
+      el.classList.remove('drag')
+      if(e.type==='pointerup'&&item)change('move',item)
+      else change('select',selected)
+    }else if(editing&&tap?.id===e.pointerId&&e.type==='pointerup'&&selected!==-1){
+      const o=target(cast(e))
+      if(o)change('move',o)
+      else change('select',-1)
+    }
+    tap=null
+  }
+  for(const name of ['pointerup','lostpointercapture','pointercancel'])el.addEventListener(name,release,true)
+  return {update,marker}
+}

@@ -69,6 +69,7 @@ export function garden(projectId){
     triangle(b,e,d,col,.76)
     triangle(d,e,f,col,1.12)
   }
+  const caps=[]
   const colors=['#465028','#727e3f','#8d9551','#a19854','#aba65c','#626b34'].map(x=>new T.Color(x))
   function grass(x,z,s,y=0,large=false){
     for(let i=0;i<(large?320:108);i++){
@@ -85,6 +86,7 @@ export function garden(projectId){
   }
   const shrubs=['#303e19','#445221','#64712b','#81923a','#98a441','#65732a','#425f22'].map(x=>new T.Color(x))
   function bush(x,z,r,y=0){
+    caps.push({x,y,z,r})
     const bg=add(root,new T.IcosahedronGeometry(r*.83,1),'#29351a',x,y+r*.49,z)
     bg.scale.y=.886
     for(let i=0;i<1350;i++){
@@ -156,5 +158,19 @@ export function garden(projectId){
   const ao=new T.Mesh(new T.PlaneGeometry(24,24),new T.MeshBasicMaterial({map:new T.CanvasTexture(floor),transparent:true,depthWrite:false}))
   ao.rotation.x=-PI/2
   scene.add(ao)
+  const snow=new T.Group()
+  const capGeo=new T.IcosahedronGeometry(1,1)
+  const white=material('#e9f4ff')
+  for(const {x,y,z,r} of caps){
+    const cap=add(snow,capGeo,white,x,y+r*.99,z)
+    cap.scale.set(.98*r,r*.61,.979*r)
+  }
+  const cover=batch(snow)
+  scene.add(cover)
+  scene.winter=value=>{
+    cover.visible=value
+    plant.material.color.set(value?'#a1bcc5':'#ffffff')
+    stone.color.set(value?'#abb5ba':'#bfbdb4')
+  }
   return scene
 }

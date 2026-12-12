@@ -2,11 +2,13 @@ import * as T from 'three'
 import {createHouse} from './house.js'
 import {createSvoi} from './svoi.js'
 import {garden} from './garden.js'
+import {yardScene} from './yard.js'
+import {roofSnow} from './objects.js'
 import {paintLandscape} from './landscape.js'
 
 const builders={barn:createHouse,svoi:createSvoi}
 
-export function createViewer(container,textures,onAuto,initialProject){
+export function createViewer(container,textures,onAuto,initialProject,onYard){
   const renderer=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'})
   renderer.shadowMap.enabled=true
   renderer.shadowMap.type=T.PCFSoftShadowMap
@@ -34,6 +36,31 @@ export function createViewer(container,textures,onAuto,initialProject){
   scene.add(hemi,sun,bounce)
   const lamps=new T.Group()
   scene.add(lamps)
+  let plot,wide=false
+  const yard=yardScene(scene,camera,el,stop,schedule,onYard)
+  const start={zoom:1,offset:0}
+  function startingView(){
+    Object.assign(start,wide?{angle:-.56,pitch:.565}:{angle:project.camera.angle,pitch:project.camera.pitch})
+    Object.assign(cameraState,start)
+  }
+  function landscape(data,active,index){
+    const next=active||data.items.length>0
+    plot=data
+    if(next!==wide){
+      wide=next
+      stop()
+      startingView()
+      const s=wide?14:8
+      Object.assign(sun.shadow.camera,{left:-s,right:s,top:s+1,bottom:-s,far:wide?39:29})
+      sun.shadow.camera.updateProjectionMatrix()
+      sun.position.set(-7,10,4).multiplyScalar(wide?1.46:1)
+    }
+    yard.update(project,plot,active,evening,index)
+    house.snow.visible=data.winter
+    house.garden.winter(data.winter)
+    renderer.shadowMap.needsUpdate=true
+    schedule()
+  }
   let evening=false
   function light(value){
     evening=value
@@ -48,7 +75,6 @@ export function createViewer(container,textures,onAuto,initialProject){
     lamps.visible=value
     schedule()
   }
-  const start={zoom:1,offset:0}
   const cameraState={}
   let quality=1,slowFrames=0,lastDraw=0
   let auto=false,frame=0,last=0,spinning=0,w=0,h=0,anim=null
@@ -57,7 +83,7 @@ export function createViewer(container,textures,onAuto,initialProject){
     const {angle,pitch,zoom,offset}=cameraState
     const aspect=w/h
     const framing=project.camera
-    const aimY=framing.target+offset
+    const aimY=offset+(wide?Math.max(.25,framing.target-5.22*pitch):framing.target)
     const compact=h<550
     const clearance=compact
       ? (window.innerHeight<=550&&w>h?108:146)
@@ -65,8 +91,10 @@ export function createViewer(container,textures,onAuto,initialProject){
     // Looking down brings the garden and the far eaves into the frame.
     const tilt=Math.max(0,Math.sin(pitch)-Math.sin(framing.pitch))
     const extent=framing.extent+(13.5-framing.extent)*tilt*1.25
-    const height=Math.max(framing.minHeight,(compact||aspect<1?13.4:15.45)/aspect,extent*h/Math.max(145,h-clearance))
-    const radius=29
+    const height=wide
+      ? Math.max(26.65/aspect,Math.max(12,5.25+21*Math.sin(pitch))*h/Math.max(130,h-clearance))
+      : Math.max(framing.minHeight,(compact||aspect<1?13.4:15.45)/aspect,extent*h/Math.max(145,h-clearance))
+    const radius=wide?46:29
     camera.position.set(radius*Math.sin(angle)*Math.cos(pitch),aimY+radius*Math.sin(pitch),radius*Math.cos(angle)*Math.cos(pitch))
     camera.lookAt(0,aimY,0)
     camera.aspect=aspect
@@ -210,7 +238,9 @@ export function createViewer(container,textures,onAuto,initialProject){
     stop()
     if(!models.has(next.id)){
       const design=builders[next.id](textures)
-      design.model.add(garden(next.id))
+      design.snow=roofSnow(design)
+      design.garden=garden(next.id)
+      design.model.add(design.garden)
       models.set(next.id,design)
     }
     if(house)scene.remove(house.model)
@@ -224,8 +254,7 @@ export function createViewer(container,textures,onAuto,initialProject){
       lamps.add(lamp)
     }
     light(evening)
-    Object.assign(start,{angle:project.camera.angle,pitch:project.camera.pitch})
-    Object.assign(cameraState,start)
+    startingView()
     el.setAttribute('aria-label','3D-модель дома «'+project.name+'». Стрелки вращают дом, плюс и минус меняют масштаб.')
     renderer.shadowMap.needsUpdate=true
   }
@@ -242,15 +271,18 @@ export function createViewer(container,textures,onAuto,initialProject){
     h=1050
     renderer.setPixelRatio(1)
     renderer.setSize(w,h,false)
+    const mark=yard.marker.visible
+    yard.marker.visible=false
     cameraState.zoom=1.008
     cameraState.offset=0
     draw()
     const canvas=document.createElement('canvas')
     canvas.width=w;canvas.height=h
     const ctx=canvas.getContext('2d')
-    paintLandscape(canvas,w,evening)
+    paintLandscape(canvas,w,evening,plot)
     ctx.drawImage(el,0,0)
     const data=canvas.toDataURL('image/jpeg',.94)
+    yard.marker.visible=mark
     w=original.w
     h=original.h
     Object.assign(cameraState,original.position)
@@ -260,5 +292,5 @@ export function createViewer(container,textures,onAuto,initialProject){
     return data
   }
   choose(initialProject)
-  return {choose,update,reset,zoom,rotate,stop,capture,fit,angle,light}
+  return {choose,update,reset,zoom,rotate,stop,capture,fit,angle,light,landscape}
 }

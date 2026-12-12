@@ -1,5 +1,7 @@
 import '@fontsource-variable/onest'
 import '@fontsource-variable/caveat'
+import {emptyPlot,encodePlot,untouched,place,arrange} from './plot.js'
+import {yardPanel} from './yard-panel.js'
 import {scenery} from './landscape.js'
 import './style.css'
 import {makeTextures} from './textures.js'
@@ -17,13 +19,83 @@ const initial=readProject(location.hash.slice(1))
 let project=initial?.project||defaultProject
 const state=initial?.settings||{...project.start}
 const selections=new Map()
+let plot=initial?.plot||emptyPlot(),editing=false,selected=-1
 let evening=!!initial?.evening
 const landscape=scenery($('#scenery'),$('.stage'))
-const currentCode=()=>projectCode(project,state,evening)
+const currentCode=()=>projectCode(project,state,evening,plot)
 let panel,viewer,toastTimer,prior
 const fileUrl=location.protocol==='file:'
 const asset=file=>window.BARN_ASSETS?.[file]||'./'+file
 document.querySelectorAll('[data-icon]').forEach(i=>i.replaceWith(document.createRange().createContextualFragment(icon(i.dataset.icon))))
+const yard=yardPanel($('#yard-panel'),asset,changeYard)
+let yardHistory=[],variant=0
+function drawYard(){
+  landscape(evening,plot)
+  viewer?.landscape(plot,editing,selected)
+  if(editing)yard.render(plot,evening,selected,yardHistory.length>0)
+}
+function editYard(value){
+  if(value&&!$('#floor').hidden)mode(false)
+  editing=value
+  if(!value)selected=-1
+  press('house',!value)
+  press('yard',value)
+  $('#panel').hidden=value
+  $('#yard-panel').hidden=!value
+  $('#toast').hidden=true
+  drawYard()
+}
+function changeYard(action,value){
+  if(!editing)return
+  if(!$('#floor').hidden)mode(false)
+  if(action==='day'||action==='night')return lighting(action==='night')
+  const count=plot.items.length
+  if(['select','next','previous'].includes(action)){
+    selected=action==='select'?value:(selected+(action==='next'?1:-1)+count)%count
+    drawYard()
+    return
+  }
+  const last={plot,selected}
+  const next={...plot,items:plot.items.slice()}
+  const current=plot.items[selected]
+  if(action==='back'){
+    if(!yardHistory.length)return
+    const saved=yardHistory.pop()
+    plot=saved.plot
+    selected=saved.selected
+  }else{
+    if(action==='summer'||action==='winter')next.winter=action==='winter'
+    if(action==='place')next.bg=value
+    if(action==='clear'){
+      next.items=[]
+      selected=-1
+    }
+    if(action==='arrange'){
+      next.items=arrange(project.id,variant++)
+      selected=-1
+    }
+    if(action==='item'||action==='copy'){
+      const created=place(project.id,next.items,action==='copy'?current.type:value,action==='copy'?[current.x,current.z]:undefined)
+      if(!created)return toast('Нет свободного места для предмета')
+      if(action==='copy')created.turn=current.turn
+      selected=next.items.push(created)-1
+    }
+    if(action==='rotate')next.items[selected]={...current,turn:(current.turn+1)%8}
+    if(action==='remove'){
+      next.items.splice(selected,1)
+      selected=-1
+    }
+    if(action==='move')next.items[selected]=value
+    if(encodePlot(next)!==encodePlot(plot)){
+      yardHistory.push(last)
+      if(yardHistory.length>60)yardHistory.shift()
+    }
+    plot=next
+  }
+  $('#toast').hidden=true
+  drawYard()
+  update()
+}
 function toast(message,undo=false){
   clearTimeout(toastTimer)
   $('#toast').innerHTML=message+(undo?'<button data-action="undo">Отменить</button>':'')
@@ -33,7 +105,7 @@ function toast(message,undo=false){
 function update(push=false){
   viewer?.update(state)
   try{
-    const code=push&&encode(state)===encode(project.start)?project.id+(evening?'~v':''):currentCode()
+    const code=push&&untouched(plot)&&encode(state)===encode(project.start)?project.id+(evening?'~v':''):currentCode()
     const method=push?'pushState':'replaceState'
     history[method](null,'','#'+code)
   }catch{}
@@ -61,18 +133,23 @@ function catalog(){
   })
   show('Выберите дом','<div class="project-cards">'+cards.join('')+'</div>','catalog')
 }
-function loadProject(next,settings,push=false){
+function loadProject(next,settings,push=false,requestedPlot){
   if(dialog.open)dialog.close()
   const changed=next!==project
-  if(changed)selections.set(project.id,{...state})
+  if(changed)selections.set(project.id,{settings:{...state},plot})
   project=next
-  Object.assign(state,settings||selections.get(project.id)||project.start)
+  const remembered=selections.get(project.id)
+  Object.assign(state,settings||remembered?.settings||project.start)
+  plot=requestedPlot||(settings?emptyPlot():remembered?.plot||{...plot,items:[]})
+  selected=-1
+  yardHistory=[]
   prior=null
   $('#toast').hidden=true
   describe()
   $('#plan').removeAttribute('src')
   if(!$('#floor').hidden)floor(1)
   viewer?.choose(project)
+  drawYard()
   panel?.reset(project)
   if(push)update(true)
   else viewer?.update(state)
@@ -88,15 +165,16 @@ function lighting(value,write=true){
   document.body.classList.toggle('evening',value)
   press('day',!value)
   press('dusk',value)
-  landscape(value)
   viewer?.light(value)
+  drawYard()
   if(write)update()
 }
 function angles(open){
   $('#angles-menu').hidden=!open
   action('angles').setAttribute('aria-expanded',String(open))
 }
-if(evening)lighting(true,false)
+lighting(evening,false)
+if(initial?.plot)editYard(true)
 
 function auto(active){
   const btn=action('spin')
@@ -106,6 +184,7 @@ function auto(active){
   press('spin',active)
 }
 function mode(plans){
+  if(plans&&editing)editYard(false)
   if(plans)$('#toast').hidden=true
   $('#floor').hidden=!plans
   $('.dock').hidden=plans
@@ -145,7 +224,7 @@ function sharing(){
       '<div class="modal-actions"><button class="btn secondary" data-action="import">Применить код</button><button class="btn primary" data-action="copy">'+icon('Copy',18)+'Копировать</button></div>')
     return
   }
-  show('Поделиться проектом','<p>По ссылке откроется дом «'+project.name+'» со всеми выбранными материалами и цветами.</p>'+
+  show('Поделиться проектом','<p>По ссылке откроется дом «'+project.name+'» с выбранной отделкой, участком и освещением.</p>'+
     '<input id="url" readonly aria-label="Ссылка на проект"><button class="btn primary" data-action="copy">'+icon('Copy',18)+'Скопировать ссылку</button>')
   $('#url').value=location.href.split('#')[0]+'#'+currentCode()
 }
@@ -201,7 +280,14 @@ async function jpeg(){
   })
   write('Доступный дом СТ Студия',80,2141,32,735,'#076349')
   write('Цвета и фактуры ориентировочные',860,2141,27,500,'#646767','center')
-  write(currentCode(),1680,2141,27,500,'#646767','right')
+  const code=currentCode()
+  if(code.length>29){
+    ctx.fillStyle='#646767'
+    ctx.font='500 23px "Onest Variable", sans-serif'
+    ctx.textAlign='right'
+    const lines=code.match(/.{1,34}/g)
+    lines.forEach((line,i)=>ctx.fillText(line,1680,2104+26*i))
+  }else write(code,1680,2141,27,500,'#646767','right')
   const link=document.createElement('a')
   link.download=project.file+'-'+encode(state)+(evening?'-vecher':'')+'.jpg'
   link.href=canvas.toDataURL('image/jpeg',.946)
@@ -220,6 +306,7 @@ function sizeplan(){
   }
 }
 const actions={
+  house:()=>editYard(false),yard:()=>editYard(true),
   day:()=>lighting(false),dusk:()=>lighting(true),
   angles:()=>angles($('#angles-menu').hidden),
   angle:button=>{
@@ -236,21 +323,28 @@ const actions={
     const parsed=readProject($('#url').value.trim())
     if(!parsed){$('#url').setCustomValidity('Проверьте код проекта');$('#url').reportValidity();return}
     lighting(!!parsed.evening,false)
-    loadProject(parsed.project,parsed.settings,true)
+    loadProject(parsed.project,parsed.settings,true,parsed.plot)
     mode(false)
   },
   reset:()=>{
-    prior={...state}
+    prior={settings:{...state},plot,evening}
+    plot=emptyPlot()
+    selected=-1
+    yardHistory=[]
+    lighting(false,false)
     Object.assign(state,project.start)
     $('#toast').hidden=true
     panel?.reset()
     update()
     mode(false)
     viewer?.reset()
-    toast('Исходные настройки восстановлены',encode(prior)!==encode(project.start))
+    toast('Исходные настройки восстановлены',encode(prior.settings)!==encode(project.start)||!untouched(prior.plot)||prior.evening)
   },
   undo:()=>{
-    Object.assign(state,prior)
+    Object.assign(state,prior.settings)
+    plot=prior.plot
+    selected=-1
+    lighting(prior.evening,false)
     panel?.reset()
     update()
     $('#toast').hidden=true
@@ -275,8 +369,9 @@ document.addEventListener('keydown',e=>{
 window.addEventListener('hashchange',()=>{
   const parsed=readProject(location.hash.slice(1))
   if(!!parsed?.evening!==evening)lighting(!!parsed?.evening,false)
-  if(parsed)loadProject(parsed.project,parsed.settings)
+  if(parsed)loadProject(parsed.project,parsed.settings,false,parsed.plot)
   else loadProject(defaultProject,defaultProject.start)
+  editYard(!!parsed?.plot)
 })
 async function init(){
   const textures=await makeTextures()
@@ -286,8 +381,9 @@ async function init(){
     if(!$('#floor').hidden)mode(false)
     update()
   })
-  viewer=createViewer($('#view'),textures,auto,project)
+  viewer=createViewer($('#view'),textures,auto,project,changeYard)
   viewer.light(evening)
+  drawYard()
   viewer.update(state)
   $('#loading').hidden=true
 }

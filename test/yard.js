@@ -1,0 +1,108 @@
+import {chromium} from 'playwright'
+import assert from 'node:assert/strict'
+import {arrange,decodePlot,encodePlot,emptyPlot,fits,place,props} from '../src/plot.js'
+import {projects,projectCode,readProject} from '../src/projects.js'
+
+for(const p of Object.values(projects)){
+  for(let i=0;i<3;i++){
+    const plot={bg:i,winter:true,items:arrange(p.id,i)}
+    assert.ok(plot.items.length>=8)
+    const parsed=readProject(projectCode(p,p.start,true,plot))
+    assert.deepEqual(parsed,{project:p,settings:p.start,evening:true,plot})
+  }
+  assert.equal(encodePlot(emptyPlot()),'')
+  assert.equal(fits(p.id,[],{type:3,x:0,z:0}),false)
+  const items=[]
+  for(let i=0;i<20;i++)items.push(place(p.id,items,i%props.length))
+  assert.equal(place(p.id,items,0),null)
+  assert.deepEqual(decodePlot(p.id,encodePlot({...emptyPlot(),items}).slice(2)).items,items)
+}
+for(const bad of ['barn~p','svoi~p91','barn~p010ge0','svoi~p0002600260','barn~p01~v~v'])assert.equal(readProject(bad),null)
+
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM || '/usr/bin/chromium', args:['--no-sandbox','--enable-unsafe-swiftshader']})
+const page=await browser.newPage({viewport:{width:1440,height:900}})
+const url=process.argv[2]||'http://localhost:3000/'
+const errors=[]
+page.on('pageerror',err=>{errors.push(err);console.error(err)})
+page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
+page.setDefaultTimeout(25000)
+const action=key=>page.locator('[data-action='+key+']').click()
+const yard=(key,i)=>page.locator('[data-yard='+key+']'+(i!==undefined?'[data-value="'+i+'"]':'')).click()
+const data=()=>readProject(page.url().split('#')[1])
+const shot=async n=>{
+  await page.waitForTimeout(600)
+  await page.screenshot({path:'/tmp/test-yard-'+n+'.png'})
+  console.log(n,page.url())
+}
+try{
+  await page.goto(url,{waitUntil:'networkidle'})
+  await page.locator('#view canvas').waitFor()
+  await action('yard')
+  await yard('arrange')
+  await shot('summer')
+  const before=data().plot
+  assert.deepEqual(before.items,arrange('barn',0))
+  // From the default site camera, drag the front flower bed towards the swing side.
+  await page.mouse.move(423,650)
+  await page.mouse.down()
+  await page.mouse.move(356,627,{steps:5})
+  await page.mouse.up()
+  await shot('moved')
+  assert.notDeepEqual(data().plot.items[5],before.items[5])
+  await yard('back')
+  assert.deepEqual(data().plot,before)
+  await yard('item',3)
+  await yard('rotate')
+  assert.equal(data().plot.items.at(-1).turn,1)
+  await yard('copy')
+  assert.equal(data().plot.items.length,10)
+  await yard('remove')
+  assert.equal(data().plot.items.length,9)
+  await yard('clear')
+  assert.equal(data().plot,undefined)
+  await yard('back')
+  await yard('back')
+  await yard('back')
+  await yard('back')
+  await yard('back')
+  assert.deepEqual(data().plot,before)
+  await yard('winter')
+  await yard('place',1)
+  await yard('night')
+  await shot('winter')
+  const expected=page.url()
+  assert.equal(data().plot.winter,true)
+  assert.equal(data().evening,true)
+  await action('share')
+  assert.equal(await page.locator('#url').inputValue(),expected)
+  await action('close')
+  await page.reload({waitUntil:'networkidle'})
+  await page.locator('#view canvas').waitFor()
+  assert.equal(await page.locator('[data-action=yard]').getAttribute('aria-pressed'),'true')
+  assert.equal(page.url(),expected)
+  await action('save')
+  await page.locator('.snapshot').evaluate(img=>img.decode())
+  await shot('print')
+  await action('close')
+  await action('reset')
+  assert.equal(data().plot,undefined)
+  await action('undo')
+  assert.equal(page.url(),expected)
+  await action('projects')
+  await page.locator('.project-card[data-project=svoi]').click()
+  assert.equal(data().plot.items.length,0)
+  await page.setViewportSize({width:390,height:844})
+  await yard('place',2)
+  await yard('summer')
+  await yard('day')
+  await yard('arrange')
+  await yard('item',0)
+  await shot('phone')
+  await action('projects')
+  await page.locator('.project-card[data-project=barn]').click()
+  assert.deepEqual(data().plot.items,before.items)
+  await yard('place',3)
+  await shot('studio')
+  assert.deepEqual(errors,[])
+  console.log('Yard passed')
+}finally{await browser.close()}
