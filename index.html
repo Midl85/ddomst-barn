@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="Примерьте фасады, кровлю и ламинацию окон на двухэтажном доме Барн 6×9 компании Доступный Дом СТ.">
+  <title>Барн 6×9 — 3D-конструктор | Доступный Дом СТ</title>
+  <link rel="icon" type="image/svg+xml" href="./logo.svg">
+</head>
+<body>
+  <header>
+    <a class="brand" href="https://ddomst.ru/" target="_blank" rel="noopener" aria-label="Доступный Дом СТ">
+      <img src="./logo.svg" width="100" height="50" alt="Доступный Дом СТ">
+    </a>
+    <span class="brand-title">Конструктор домов</span>
+    <nav aria-label="Действия с проектом">
+      <button class="btn quiet" data-action="reset" title="Сбросить настройки" aria-label="Сбросить настройки"><i data-icon="RotateCcw"></i><span>Сбросить</span></button>
+      <button class="btn secondary" data-action="share" title="Поделиться проектом" aria-label="Поделиться проектом"><i data-icon="Share2"></i><span>Поделиться</span></button>
+      <button class="btn primary" data-action="save" aria-label="Сохранить проект"><i data-icon="Download"></i><span>Сохранить<span class="long"> проект</span></span></button>
+    </nav>
+  </header>
+  <main>
+    <section class="stage" aria-label="Просмотр дома">
+      <div id="view"></div>
+      <div id="loading" role="status">Загружаем модель…</div>
+      <div class="top-tools">
+        <div class="details">
+          <h1>Барн 6×9<span class="unit"> м</span></h1>
+          <div class="stats">
+            <span><i data-icon="area"></i>96,1 м²</span>
+            <span><i data-icon="Layers"></i>2 этажа</span>
+            <span><i data-icon="BedDouble"></i>3 спальни</span>
+          </div>
+        </div>
+        <div class="modes" role="group" aria-label="Режим просмотра">
+          <button data-action="three" aria-pressed="true" aria-label="3D-вид"><i data-icon="Box"></i>3D<span>-вид</span></button>
+          <button data-action="plans" aria-pressed="false" aria-label="Планировка"><i data-icon="plan"></i>План<span>ировка</span></button>
+        </div>
+      </div>
+      <div id="floor" hidden>
+        <button class="drawing" data-action="bigplan" aria-label="Увеличить план"><img id="plan" alt="План первого этажа"><i data-icon="Maximize"></i></button>
+        <div class="modes" role="group" aria-label="Выбор этажа">
+          <button data-action="first" aria-pressed="true">1 этаж</button>
+          <button data-action="second" aria-pressed="false">2 этаж</button>
+        </div>
+      </div>
+      <div class="view-tools" role="group" aria-label="Камера">
+        <button data-action="spin" aria-label="Автовращение" aria-pressed="false" data-tip="Автовращение"><i data-icon="Rotate3D"></i><span>360°</span></button>
+        <b></b>
+        <button data-action="less" aria-label="Отдалить" data-tip="Отдалить"><i data-icon="Minus"></i></button>
+        <button data-action="more" aria-label="Приблизить" data-tip="Приблизить"><i data-icon="Plus"></i></button>
+        <b></b>
+        <button data-action="home" aria-label="Вернуть исходный ракурс" data-tip="Исходный ракурс"><i data-icon="Focus"></i></button>
+        <button data-action="expand" aria-label="Развернуть" data-tip="Развернуть"><i data-icon="Maximize"></i></button>
+      </div>
+      <div id="toast" role="status" hidden></div>
+    </section>
+    <aside id="panel" aria-label="Настройки отделки"></aside>
+  </main>
+  <dialog id="modal" aria-labelledby="modal-heading"></dialog>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

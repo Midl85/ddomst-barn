@@ -1,0 +1,12 @@
+node_modules/
+dist/
+Barn-6x9.html
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+.vscode/
+.idea/
+test-results/
+playwright-report/

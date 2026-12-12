@@ -1,0 +1,208 @@
+import * as T from 'three'
+import {createHouse} from './house.js'
+import {garden} from './garden.js'
+
+export function createViewer(container,textures,onAuto){
+  const renderer=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'})
+  renderer.shadowMap.enabled=true
+  renderer.shadowMap.type=T.PCFSoftShadowMap
+  renderer.shadowMap.autoUpdate=false
+  renderer.shadowMap.needsUpdate=true
+  const el=renderer.domElement
+  el.tabIndex=0
+  el.setAttribute('aria-label','3D-модель дома. Используйте стрелки для вращения, плюс и минус для масштаба.')
+  container.append(el)
+  const scene=new T.Scene()
+  const camera=new T.PerspectiveCamera(26,1,.1,110)
+  const house=createHouse(textures)
+  scene.add(house.model,garden())
+  const hemi=new T.HemisphereLight('#f5f8ff','#e1d8cc',1.81)
+  const sun=new T.DirectionalLight('#fff0d9',2.62)
+  sun.position.set(-7,10,4)
+  sun.castShadow=true
+  Object.assign(sun.shadow.camera,{left:-8,right:8,top:9,bottom:-8,near:.5,far:29})
+  sun.shadow.mapSize.set(2048,2048)
+  sun.shadow.normalBias=.018
+  sun.shadow.bias=-.00014
+  const bounce=new T.DirectionalLight('#e7efff',.68)
+  bounce.position.set(6,5,-4)
+  scene.add(hemi,sun,bounce)
+  const start={angle:-.982,pitch:.156,zoom:1,offset:0}
+  const cameraState={...start}
+  let quality=1,slowFrames=0,lastDraw=0
+  let auto=false,frame=0,last=0,spinning=0,w=0,h=0,anim=null
+  const clamp=T.MathUtils.clamp
+  function draw(){
+    const {angle,pitch,zoom,offset}=cameraState
+    const aspect=w/h
+    const aimY=2.98+offset
+    const compact=h<550
+    const clearance=compact
+      ? (window.innerHeight<=550&&w>h?108:146)
+      : Math.min(236,h*.315)
+    const height=Math.max(11.82,(compact||aspect<1?13.4:15.45)/aspect,9.12*h/Math.max(145,h-clearance))
+    const radius=29
+    camera.position.set(radius*Math.sin(angle)*Math.cos(pitch),aimY+radius*Math.sin(pitch),radius*Math.cos(angle)*Math.cos(pitch))
+    camera.lookAt(0,aimY,0)
+    camera.aspect=aspect
+    camera.fov=360/Math.PI*Math.atan(height/(2*zoom*radius))
+    camera.updateProjectionMatrix()
+    renderer.render(scene,camera)
+  }
+  function schedule(){if(!frame)frame=requestAnimationFrame(run)}
+  function run(now){
+    const elapsed=now-last
+    if(elapsed>64&&elapsed<1500&&lastDraw)slowFrames=Math.min(3,slowFrames+1)
+    const dt=Math.min(.16,elapsed/1000)
+    frame=0
+    last=now
+    if(auto)cameraState.angle+=dt*.32
+    if(spinning){
+      cameraState.angle+=spinning*dt
+      spinning*=Math.pow(.014,dt)
+      if(Math.abs(spinning)<.018)spinning=0
+    }
+    if(anim){
+      const t=clamp((now-anim.t)/anim.d,0,1)
+      for(const key in anim.to)cameraState[key]=T.MathUtils.lerp(anim.from[key],anim.to[key],1-(1-t)**3)
+      if(t>=1)anim=null
+    }
+    const moving=!!(auto||spinning||anim||pointers.size)
+    const scale=slowFrames>=2&&moving?Math.min(.85,510/Math.max(w,h)):quality
+    if(scale!==renderer.getPixelRatio())renderer.setPixelRatio(scale)
+    draw()
+    lastDraw=moving
+    if(auto||spinning||anim)schedule()
+  }
+  function stop(){
+    anim=null
+    spinning=0
+    if(auto)onAuto(false)
+    auto=false
+    schedule()
+  }
+  function fit(){
+    if(!container.clientWidth||!container.clientHeight)return
+    w=container.clientWidth
+    h=container.clientHeight
+    quality=Math.min(2,Math.max(1.35,window.devicePixelRatio),Math.sqrt(2350000/(w*h)))
+    renderer.setPixelRatio(quality)
+    renderer.setSize(w,h)
+    schedule()
+  }
+  new ResizeObserver(fit).observe(container)
+  fit()
+  function rotate(){
+    const enabled=!auto
+    stop()
+    auto=enabled
+    onAuto(enabled)
+    schedule()
+  }
+  function tween(to,d=280){
+    stop()
+    anim={to,from:{...cameraState},d,t:performance.now()}
+    schedule()
+  }
+  function reset(){
+    cameraState.angle=start.angle+Math.atan2(Math.sin(cameraState.angle-start.angle),Math.cos(cameraState.angle-start.angle))
+    tween(start,480)
+  }
+  function zoom(factor,instant=false){
+    const target=clamp((anim?.to.zoom||cameraState.zoom)*factor,.68,2.52)
+    if(instant){
+      stop()
+      cameraState.zoom=target
+      if(target<=1)cameraState.offset=0
+      schedule()
+    }else tween({zoom:target,offset:target<=1?0:cameraState.offset})
+  }
+  const pointers=new Map()
+  let prev=0,v=0
+  const gap=()=>{const [a,b]=pointers.values();return Math.hypot(a.x-b.x,a.y-b.y)}
+  el.addEventListener('pointerdown',e=>{
+    if(e.button!==0&&e.button!==2)return
+    stop()
+    pointers.set(e.pointerId,e)
+    prev=e.timeStamp
+    v=0
+    el.setPointerCapture(e.pointerId)
+    el.classList.add('drag')
+  })
+  el.addEventListener('pointermove',e=>{
+    const point=pointers.get(e.pointerId)
+    if(!point)return
+    const dist=pointers.size===2?gap():0
+    pointers.set(e.pointerId,e)
+    const dy=e.y-point.y
+    if(dist>1){
+      zoom(gap()/dist,true)
+      cameraState.offset=clamp(cameraState.offset+dy*.004,-2.1,2.15)
+    }else if(e.buttons===2||e.shiftKey){
+      cameraState.offset=clamp(cameraState.offset+dy*.012,-2.12,2.18)
+    }else{
+      const ax=(point.x-e.x)*5.7/w
+      cameraState.angle+=ax
+      cameraState.pitch=clamp(cameraState.pitch+dy*2.35/h,-.079,1.26)
+      v=clamp(ax*1000/Math.max(12,e.timeStamp-prev),-2.85,2.85)
+    }
+    prev=e.timeStamp
+    schedule()
+  })
+  function end(e){
+    if(!pointers.has(e.pointerId))return
+    pointers.delete(e.pointerId)
+    if(pointers.size===0){
+      el.classList.remove('drag')
+      if(e.type==='pointerup'&&e.timeStamp-prev<65)spinning=v*.67
+      schedule()
+    }
+    v=0
+  }
+  for(const name of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(name,end)
+  el.addEventListener('contextmenu',e=>e.preventDefault())
+  el.addEventListener('wheel',e=>{
+    e.preventDefault()
+    zoom(Math.exp(-clamp(e.deltaY,-160,160)*.00124),true)
+  },{passive:false})
+  el.addEventListener('keydown',e=>{
+    const actions={
+      ArrowLeft:()=>tween({angle:cameraState.angle+.42}),
+      ArrowRight:()=>tween({angle:cameraState.angle-.42}),
+      ArrowUp:()=>tween({pitch:clamp(cameraState.pitch+.14,-.079,1.26)}),
+      ArrowDown:()=>tween({pitch:clamp(cameraState.pitch-.14,-.079,1.26)}),
+      '+':()=>zoom(1.2),'=':()=>zoom(1.2),'-':()=>zoom(1/1.2),Home:reset
+    }
+    if(actions[e.key]){e.preventDefault();actions[e.key]()}
+  })
+  function update(settings){
+    house.update(settings)
+    renderer.shadowMap.needsUpdate=true
+    schedule()
+  }
+  function capture(){
+    const original={w,h,position:{...cameraState},ratio:renderer.getPixelRatio()}
+    w=1600
+    h=1050
+    renderer.setPixelRatio(1)
+    renderer.setSize(w,h,false)
+    cameraState.zoom=1.008
+    cameraState.offset=0
+    draw()
+    const canvas=document.createElement('canvas')
+    canvas.width=w;canvas.height=h
+    const ctx=canvas.getContext('2d')
+    ctx.fillStyle='#f4f4f1'
+    ctx.fillRect(0,0,w,h)
+    ctx.drawImage(el,0,0)
+    const data=canvas.toDataURL('image/jpeg',.94)
+    w=original.w
+    h=original.h
+    Object.assign(cameraState,original.position)
+    renderer.setPixelRatio(original.ratio)
+    renderer.setSize(w,h,false)
+    draw()
+    return data
+  }
+  return {update,reset,zoom,rotate,stop,capture,fit}
+}
