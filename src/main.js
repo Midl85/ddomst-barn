@@ -1,4 +1,6 @@
-import '@fontsource-variable/manrope'
+import '@fontsource-variable/onest'
+import '@fontsource-variable/caveat'
+import {scenery} from './landscape.js'
 import './style.css'
 import {makeTextures} from './textures.js'
 import {createViewer} from './viewer.js'
@@ -15,7 +17,9 @@ const initial=readProject(location.hash.slice(1))
 let project=initial?.project||defaultProject
 const state=initial?.settings||{...project.start}
 const selections=new Map()
-const currentCode=()=>projectCode(project,state)
+let evening=!!initial?.evening
+const landscape=scenery($('#scenery'),$('.stage'))
+const currentCode=()=>projectCode(project,state,evening)
 let panel,viewer,toastTimer,prior
 const fileUrl=location.protocol==='file:'
 const asset=file=>window.BARN_ASSETS?.[file]||'./'+file
@@ -29,7 +33,7 @@ function toast(message,undo=false){
 function update(push=false){
   viewer?.update(state)
   try{
-    const code=push&&encode(state)===encode(project.start)?project.id:currentCode()
+    const code=push&&encode(state)===encode(project.start)?project.id+(evening?'~v':''):currentCode()
     const method=push?'pushState':'replaceState'
     history[method](null,'','#'+code)
   }catch{}
@@ -40,7 +44,7 @@ function stats(project){
   return statsFor(project).map((text,index)=>'<span>'+icon(marks[index],18)+text+'</span>').join('')
 }
 function describe(){
-  document.title=titleFor(project)+' — 3D-конструктор | Доступный Дом СТ'
+  document.title=titleFor(project)+' — Доступный дом СТ Студия'
   $('.details h1').innerHTML=project.name+' '+project.dimensions+'<span class="unit"> м</span>'
   $('.details .stats').innerHTML=stats(project)
   $('#floor .modes').hidden=project.plans.length===1
@@ -79,6 +83,21 @@ function choose(button){
   loadProject(next,null,true)
 }
 describe()
+function lighting(value,write=true){
+  evening=value
+  document.body.classList.toggle('evening',value)
+  press('day',!value)
+  press('dusk',value)
+  landscape(value)
+  viewer?.light(value)
+  if(write)update()
+}
+function angles(open){
+  $('#angles-menu').hidden=!open
+  action('angles').setAttribute('aria-expanded',String(open))
+}
+if(evening)lighting(true,false)
+
 function auto(active){
   const btn=action('spin')
   btn.firstChild.replaceWith(document.createRange().createContextualFragment(icon(active?'Pause':'Rotate3D')))
@@ -89,7 +108,8 @@ function auto(active){
 function mode(plans){
   if(plans)$('#toast').hidden=true
   $('#floor').hidden=!plans
-  $('.view-tools').hidden=plans
+  $('.dock').hidden=plans
+  document.body.classList.toggle('plan-mode',plans)
   press('plans',plans)
   press('three',!plans)
   if(plans){
@@ -145,7 +165,7 @@ async function copy(){
 function save(){
   const snapshot=viewer?.capture()
   show('Сохранить проект','<div class="doc">'+
-    '<div class="doc-title"><div><h3>'+titleFor(project)+'</h3><span>'+statsFor(project).join(' · ')+'</span></div><img src="'+asset('logo.svg')+'" width="95" alt="Доступный Дом СТ"></div>'+
+    '<div class="doc-title"><div><strong>Доступный дом СТ Студия</strong><h3>'+titleFor(project)+'</h3><span>'+statsFor(project).join(' · ')+'</span></div><img src="'+asset('logo.svg')+'" width="95" alt="Доступный Дом СТ"></div>'+
     (snapshot?'<img class="snapshot" src="'+snapshot+'" alt="Выбранный вариант отделки дома">':'')+
     '<dl>'+summary(state,project).map(([label,desc])=>'<div><dt>'+label+'</dt><dd>'+desc+'</dd></div>').join('')+'</dl>'+
     '<p class="note">Модель построена по материалам каталога. Цвета и фактуры показаны ориентировочно. Уточните доступность отделки в «Доступный Дом СТ».</p>'+
@@ -164,7 +184,7 @@ async function jpeg(){
   ctx.fillRect(0,0,canvas.width,canvas.height)
   function write(txt,x,y,size,weight=600,color='#212922',align='left'){
     ctx.fillStyle=color
-    ctx.font=weight+' '+size+'px "Manrope Variable", sans-serif'
+    ctx.font=weight+' '+size+'px "Onest Variable", sans-serif'
     ctx.textAlign=align
     ctx.fillText(txt,x,y)
   }
@@ -179,11 +199,11 @@ async function jpeg(){
     ctx.fillStyle='#e5e9e6'
     ctx.fillRect(80,y+22,1600,2)
   })
-  write('ddomst.ru',80,2141,38,800,'#06824a')
+  write('Доступный дом СТ Студия',80,2141,32,735,'#076349')
   write('Цвета и фактуры ориентировочные',860,2141,27,500,'#646767','center')
   write(currentCode(),1680,2141,27,500,'#646767','right')
   const link=document.createElement('a')
-  link.download=project.file+'-'+encode(state)+'.jpg'
+  link.download=project.file+'-'+encode(state)+(evening?'-vecher':'')+'.jpg'
   link.href=canvas.toDataURL('image/jpeg',.946)
   link.click()
 }
@@ -200,6 +220,13 @@ function sizeplan(){
   }
 }
 const actions={
+  day:()=>lighting(false),dusk:()=>lighting(true),
+  angles:()=>angles($('#angles-menu').hidden),
+  angle:button=>{
+    viewer?.angle(button.dataset.angle)
+    angles(false)
+    action('angles').focus({preventScroll:true})
+  },
   projects:catalog,choose,bigplan,sizeplan,
   three:()=>mode(false),plans:()=>mode(true),first:()=>floor(1),second:()=>floor(2),
   spin:()=>viewer?.rotate(),more:()=>viewer?.zoom(1.2),less:()=>viewer?.zoom(1/1.2),
@@ -208,6 +235,7 @@ const actions={
   import:()=>{
     const parsed=readProject($('#url').value.trim())
     if(!parsed){$('#url').setCustomValidity('Проверьте код проекта');$('#url').reportValidity();return}
+    lighting(!!parsed.evening,false)
     loadProject(parsed.project,parsed.settings,true)
     mode(false)
   },
@@ -229,6 +257,7 @@ const actions={
   }
 }
 document.addEventListener('click',e=>{
+  if(!e.target.closest('.angles'))angles(false)
   const target=e.target.closest('[data-action]')
   if(target)actions[target.dataset.action]?.(target)
 })
@@ -238,10 +267,14 @@ dialog.addEventListener('click',e=>{
   if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)dialog.close()
 })
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'&&!dialog.open)expand(false)
+  if(e.key==='Escape'&&!$('#angles-menu').hidden){
+    angles(false)
+    action('angles').focus()
+  }else if(e.key==='Escape'&&!dialog.open)expand(false)
 })
 window.addEventListener('hashchange',()=>{
   const parsed=readProject(location.hash.slice(1))
+  if(!!parsed?.evening!==evening)lighting(!!parsed?.evening,false)
   if(parsed)loadProject(parsed.project,parsed.settings)
   else loadProject(defaultProject,defaultProject.start)
 })
@@ -254,6 +287,7 @@ async function init(){
     update()
   })
   viewer=createViewer($('#view'),textures,auto,project)
+  viewer.light(evening)
   viewer.update(state)
   $('#loading').hidden=true
 }

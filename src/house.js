@@ -226,5 +226,5 @@ export function createHouse(textures){
     fluting.visible=s.side[0]==='metal'
     stripes.visible=!s.uniform && (s.side[0]!==s.front[0] || s.side[1]!==s.front[1])
   }
-  return {model:main,update}
+  return {model:main,update,glass,lamps:[[-.59,2.31,3.54],[.95,2.31,3.54],[.16,2.79,4.24]]}
 }

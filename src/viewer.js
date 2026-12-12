@@ -2,6 +2,7 @@ import * as T from 'three'
 import {createHouse} from './house.js'
 import {createSvoi} from './svoi.js'
 import {garden} from './garden.js'
+import {paintLandscape} from './landscape.js'
 
 const builders={barn:createHouse,svoi:createSvoi}
 
@@ -31,6 +32,22 @@ export function createViewer(container,textures,onAuto,initialProject){
   const bounce=new T.DirectionalLight('#e7efff',.68)
   bounce.position.set(6,5,-4)
   scene.add(hemi,sun,bounce)
+  const lamps=new T.Group()
+  scene.add(lamps)
+  let evening=false
+  function light(value){
+    evening=value
+    hemi.color.set(value?'#a0b7df':'#f5f8ff')
+    hemi.groundColor.set(value?'#8b7b76':'#e1d8cc')
+    hemi.intensity=value ? .93 : 1.81
+    sun.color.set(value?'#ffbe8e':'#fff0d9')
+    sun.intensity=value ? .82 : 2.62
+    bounce.color.set(value?'#acc6ff':'#e7efff')
+    bounce.intensity=value?1.18:.68
+    house.glass.uniforms.dusk.value=value?1:0
+    lamps.visible=value
+    schedule()
+  }
   const start={zoom:1,offset:0}
   const cameraState={}
   let quality=1,slowFrames=0,lastDraw=0
@@ -44,7 +61,7 @@ export function createViewer(container,textures,onAuto,initialProject){
     const compact=h<550
     const clearance=compact
       ? (window.innerHeight<=550&&w>h?108:146)
-      : Math.min(236,h*.315)
+      : Math.min(266,h*.338)
     // Looking down brings the garden and the far eaves into the frame.
     const tilt=Math.max(0,Math.sin(pitch)-Math.sin(framing.pitch))
     const extent=framing.extent+(13.5-framing.extent)*tilt*1.25
@@ -200,10 +217,24 @@ export function createViewer(container,textures,onAuto,initialProject){
     project=next
     house=models.get(project.id)
     scene.add(house.model)
+    lamps.clear()
+    for(const position of house.lamps){
+      const lamp=new T.PointLight('#ffbb65',2.55,3.2,1.7)
+      lamp.position.set(...position)
+      lamps.add(lamp)
+    }
+    light(evening)
     Object.assign(start,{angle:project.camera.angle,pitch:project.camera.pitch})
     Object.assign(cameraState,start)
     el.setAttribute('aria-label','3D-модель дома «'+project.name+'». Стрелки вращают дом, плюс и минус меняют масштаб.')
     renderer.shadowMap.needsUpdate=true
+  }
+  function angle(name){
+    const target={entry:0,rear:Math.PI,left:-Math.PI/2,right:Math.PI/2,above:0}[name]
+    const axis=cameraState.angle
+    const turn=Math.atan2(Math.sin(target-axis),Math.cos(target-axis))
+    const duration=matchMedia('(prefers-reduced-motion: reduce)').matches?1:520
+    tween({angle:axis+turn,pitch:name==='above'?1.26:.085,offset:0,zoom:name==='above'?1.25:1},duration)
   }
   function capture(){
     const original={w,h,position:{...cameraState},ratio:renderer.getPixelRatio()}
@@ -217,8 +248,7 @@ export function createViewer(container,textures,onAuto,initialProject){
     const canvas=document.createElement('canvas')
     canvas.width=w;canvas.height=h
     const ctx=canvas.getContext('2d')
-    ctx.fillStyle='#f4f4f1'
-    ctx.fillRect(0,0,w,h)
+    paintLandscape(canvas,w,evening)
     ctx.drawImage(el,0,0)
     const data=canvas.toDataURL('image/jpeg',.94)
     w=original.w
@@ -230,5 +260,5 @@ export function createViewer(container,textures,onAuto,initialProject){
     return data
   }
   choose(initialProject)
-  return {choose,update,reset,zoom,rotate,stop,capture,fit}
+  return {choose,update,reset,zoom,rotate,stop,capture,fit,angle,light}
 }

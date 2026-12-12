@@ -5,7 +5,7 @@ const mime={svg:'image/svg+xml',webp:'image/webp',jpg:'image/jpeg',woff2:'font/w
 function data(file){
   return 'data:'+mime[file.split('.').pop()]+';base64,'+read(file).toString('base64')
 }
-const images=['logo.svg',...Object.values(projects).flatMap(p=>[p.cover,...p.plans]),'maps/japanese_cedar_planks.webp','maps/rock_wall_06.webp','maps/pine_picnic.webp']
+const images=['logo.svg','studio.svg',...Object.values(projects).flatMap(p=>[p.cover,...p.plans]),'maps/japanese_cedar_planks.webp','maps/rock_wall_06.webp','maps/pine_picnic.webp']
 const assets=Object.fromEntries(images.map(name=>[name,data(name)]))
 const html=read('index.html').toString()
 const app=html.replace(/<script [^>]+src="\.\/(assets\/[^"]+.js)"><\/script>/,(_,path)=>{
@@ -14,7 +14,7 @@ const app=html.replace(/<script [^>]+src="\.\/(assets\/[^"]+.js)"><\/script>/,(_
 }).replace(/<link rel="stylesheet" [^>]+href="\.\/(assets\/[^"]+.css)">/,(_,path)=>{
   const style=read(path).toString().replace(/url\(\.\/([^)]+.woff2)\)/g,(_,name)=>'url('+data('assets/'+name)+')')
   return '<style>'+style+'</style>'
-}).replaceAll('"./logo.svg"','"'+assets['logo.svg']+'"')
-const licenses=['three','lucide','@fontsource-variable/manrope'].map(name=>name+'\n'+readFileSync('node_modules/'+name+'/LICENSE','utf8')).join('\n\n')
+}).replaceAll('"./studio.svg"','"'+assets['studio.svg']+'"')
+const licenses=['three','lucide','@fontsource-variable/onest','@fontsource-variable/caveat'].map(name=>name+'\n'+readFileSync('node_modules/'+name+'/LICENSE','utf8')).join('\n\n')
 writeFileSync('dist/LICENSES.txt',licenses)
 writeFileSync('DDOMST-6x9.html',app+'\n<!--\n'+licenses.replaceAll('--','—')+'\n-->')

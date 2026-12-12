@@ -86,7 +86,7 @@ export function glassMaterial(panorama){
   // Reflection of a panoramic environment over pleated curtains, in the
   // window's local UV space. The reflection follows the camera on all sides.
   return new T.ShaderMaterial({
-    uniforms:{panorama:{value:panorama}},
+    uniforms:{panorama:{value:panorama},dusk:{value:0}},
     vertexShader:`
       varying vec3 pos;
       varying vec3 norm;
@@ -100,6 +100,7 @@ export function glassMaterial(panorama){
       }`,
     fragmentShader:`
       uniform sampler2D panorama;
+      uniform float dusk;
       varying vec3 pos;
       varying vec3 norm;
       varying vec2 coord;
@@ -120,6 +121,10 @@ export function glassMaterial(panorama){
         vec3 curtain=mix(vec3(.026,.029,.035),vec3(.38,.343,.303)*wave,shade);
         vec3 color=curtain*(.3+.38*edge)+trees*vec3(.34,.43,.58)*(.7+farView);
         color+=vec3(.016,.03,.046)*(.5+coord.y)+.05*farView;
+        vec3 ambient=vec3(.26,.12,.038)+vec3(.93,.51,.145)*wave;
+        vec3 lamp=mix(vec3(.91,.48,.155),ambient,shade);
+        lamp*=.51+.48*edge+.24*coord.y;
+        color=mix(color,lamp+trees*.13,dusk);
         gl_FragColor=vec4(color,1.);
         #include <colorspace_fragment>
       }`

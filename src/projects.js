@@ -28,10 +28,14 @@ export const defaultProject = projects.barn
 
 // Keep old Barn codes byte-for-byte compatible. Compact hashes such as
 // #svoi select an unmodified design, even in the standalone HTML file.
-export function projectCode(project,settings){
-  return (project===defaultProject?'':project.id+'-')+encode(settings)
+export function projectCode(project,settings,evening=false){
+  return (project===defaultProject?'':project.id+'-')+encode(settings)+(evening?'~v':'')
 }
 export function readProject(code){
+  if(code.endsWith('~v')&&!code.slice(0,-2).includes('~')){
+    const model=readProject(code.slice(0,-2))
+    return model?{...model,evening:true}:null
+  }
   if(Object.hasOwn(projects,code)){
     const project=projects[code]
     return {project,settings:{...project.start}}

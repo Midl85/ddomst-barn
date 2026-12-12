@@ -49,9 +49,10 @@ export function createPanel(container,swatch,state,project,change){
       const open=key===active
       const value=key==='facade'?s.front:s[key]
       const text=key==='windows'?colorName(value):finishes[value[0]]+' · '+colorName(value)
+      const description=['windows','porch'].includes(key)?colorName(value):finishes[value[0]]
       return '<section class="section '+(open?'open':'')+'">'+
         '<button class="section-head" data-section="'+key+'" aria-expanded="'+open+'">'+icon(symbol,23)+'<span>'+title+'</span>'+
-        (!open?'<span class="choice" title="'+text+'">'+preview(value)+'</span>':'')+icon(open?'ChevronUp':'ChevronDown',19)+'</button>'+
+        (!open?'<span class="choice" title="'+text+'"><span>'+description+'</span>'+preview(value)+'</span>':'')+icon(open?'ChevronUp':'ChevronDown',19)+'</button>'+
         (open?options(key):'')+'</section>'
     }).join('')
     if(focus)container.querySelector(focus)?.focus({preventScroll:true})
