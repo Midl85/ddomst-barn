@@ -4,19 +4,20 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#ffffff">
-  <meta name="description" content="Примерьте фасады, кровлю и ламинацию окон на домах 6×9 «Барн» и «для СВОих» компании Доступный Дом СТ.">
-  <title>Дома 6×9 — 3D-конструктор | Доступный Дом СТ</title>
-  <link rel="icon" type="image/svg+xml" href="./logo.svg">
-  <script type="module" crossorigin src="./assets/index-8NuYpmAN.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-DlkmHxXN.css">
+  <meta name="description" content="Доступный дом СТ Студия. Примерьте фасады, кровлю и ламинацию окон на домах 6×9 «Барн» и «для СВОих» компании Доступный Дом СТ.">
+  <title>Доступный дом СТ Студия — 3D-конструктор домов</title>
+  <link rel="icon" type="image/svg+xml" href="./studio.svg">
+  <script type="module" crossorigin src="./assets/index-HviAWMEO.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-CURjlVZ_.css">
 </head>
 <body>
   <header>
-    <a class="brand" href="https://ddomst.ru/" target="_blank" rel="noopener" aria-label="Доступный Дом СТ">
-      <img src="./logo.svg" width="100" height="50" alt="Доступный Дом СТ">
+    <a class="brand" href="https://ddomst.ru/" target="_blank" rel="noopener" aria-label="Доступный дом СТ Студия">
+      <img src="./studio.svg" width="56" height="48" alt="">
+      <span class="brand-name">Доступный дом СТ</span>
+      <span class="signature">Студия<svg aria-hidden="true" viewBox="0 0 100 8"><path fill="currentColor" d="M1 7Q29-2 92 1Q102 2 98 4Q45 2 2 8Z"/></svg></span>
     </a>
-    <span class="brand-title">Конструктор домов</span>
-    <button class="btn projects-btn" data-action="projects" aria-haspopup="dialog"><i data-icon="LayoutDashboard"></i>Выбрать дом<i data-icon="ChevronDown"></i></button>
+    <button class="btn projects-btn" data-action="projects" aria-haspopup="dialog"><i data-icon="LayoutGrid"></i><span>Выбрать дом</span><i data-icon="ChevronDown"></i></button>
     <nav aria-label="Действия с проектом">
       <button class="btn quiet" data-action="reset" title="Сбросить настройки" aria-label="Сбросить настройки"><i data-icon="RotateCcw"></i><span>Сбросить</span></button>
       <button class="btn secondary" data-action="share" title="Поделиться проектом" aria-label="Поделиться проектом"><i data-icon="Share2"></i><span>Поделиться</span></button>
@@ -25,6 +26,7 @@
   </header>
   <main>
     <section class="stage" aria-label="Просмотр дома">
+      <canvas id="scenery" aria-hidden="true"></canvas>
       <div id="view"></div>
       <div id="loading" role="status">Загружаем модель…</div>
       <div class="top-tools">
@@ -44,14 +46,30 @@
           <button data-action="second" aria-pressed="false">2 этаж</button>
         </div>
       </div>
-      <div class="view-tools" role="group" aria-label="Камера">
-        <button data-action="spin" aria-label="Автовращение" aria-pressed="false" data-tip="Автовращение"><i data-icon="Rotate3D"></i><span>360°</span></button>
-        <b></b>
-        <button data-action="less" aria-label="Отдалить" data-tip="Отдалить"><i data-icon="Minus"></i></button>
-        <button data-action="more" aria-label="Приблизить" data-tip="Приблизить"><i data-icon="Plus"></i></button>
-        <b></b>
-        <button data-action="home" aria-label="Вернуть исходный ракурс" data-tip="Исходный ракурс"><i data-icon="Focus"></i></button>
-        <button data-action="expand" aria-label="Развернуть" data-tip="Развернуть"><i data-icon="Maximize"></i></button>
+      <div class="dock">
+        <div class="lighting" role="group" aria-label="Освещение">
+          <button data-action="day" title="Дневное освещение" aria-label="День" aria-pressed="true"><i data-icon="Sun"></i></button>
+          <button data-action="dusk" title="Вечернее освещение" aria-label="Вечер" aria-pressed="false"><i data-icon="Moon"></i></button>
+        </div>
+        <div class="view-tools" role="group" aria-label="Камера">
+          <button data-action="spin" aria-label="Автовращение" aria-pressed="false" data-tip="Автовращение"><i data-icon="Rotate3D"></i><span>360°</span></button>
+          <b></b>
+          <button data-action="less" aria-label="Отдалить" data-tip="Отдалить"><i data-icon="Minus"></i></button>
+          <button data-action="more" aria-label="Приблизить" data-tip="Приблизить"><i data-icon="Plus"></i></button>
+          <b></b>
+          <button data-action="home" aria-label="Вернуть исходный ракурс" data-tip="Исходный ракурс"><i data-icon="Focus"></i></button>
+          <button data-action="expand" aria-label="Развернуть" data-tip="Развернуть"><i data-icon="Maximize"></i></button>
+        </div>
+        <div class="angles">
+          <button class="angles-btn" data-action="angles" aria-label="Ракурсы" aria-expanded="false" aria-controls="angles-menu"><i data-icon="Camera"></i><span>Ракурсы</span><i data-icon="ChevronUp"></i></button>
+          <div id="angles-menu" hidden>
+            <button data-action="angle" data-angle="entry">Со входа</button>
+            <button data-action="angle" data-angle="left">Слева</button>
+            <button data-action="angle" data-angle="right">Справа</button>
+            <button data-action="angle" data-angle="rear">Со двора</button>
+            <button data-action="angle" data-angle="above">Сверху</button>
+          </div>
+        </div>
       </div>
       <div id="toast" role="status" hidden></div>
     </section>
