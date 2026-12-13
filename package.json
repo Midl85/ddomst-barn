@@ -9,6 +9,7 @@
     "preview": "vite preview --host 0.0.0.0 --port 3000 --strictPort",
     "test": "node test/check.js",
     "test:landing": "node test/landing.js",
+    "test:gifts": "node test/gifts.js",
     "render:home": "node scripts/home-posters.js",
     "test:catalog": "node test/catalog.js",
     "test:workshop": "node test/workshop.js",

@@ -17,7 +17,7 @@ import {projects,defaultProject,titleFor,statsFor,projectCode,readProject} from 
 import {icon} from './icons.js'
 import {createLanding,rememberRecent} from './landing.js'
 
-const isHome=()=>!location.hash||location.hash==='#home'
+const isHome=()=>!location.hash||location.hash==='#home'||location.hash==='#gifts'
 const onLanding=()=>document.body.classList.contains('landing')
 const $=selector=>document.querySelector(selector)
 const action=id=>$('[data-action="'+id+'"]')

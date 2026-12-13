@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {createHouse} from './house.js'
+import {holidayDecor} from './holiday-house.js'
 import {garden} from './garden.js'
 import {makeProp,lawn,roofSnow} from './objects.js'
 import {randomGenerator,canvas} from './textures.js'
@@ -15,7 +16,7 @@ export const demoPlot=(winter=false)=>({bg:0,winter,items:[
 
 // The landing is an architectural model on a trimmed base. The house itself
 // uses the very same gables, openings, textures and shaders as the editor.
-function spruces(winter){
+function spruces(winter,compact){
   const pos=[],rgb=[],rnd=randomGenerator(983)
   const greens=['#1b4435','#286447','#487942','#385e33','#609050'].map(c=>new T.Color(c))
   const snow=new T.Color('#edf6ff')
@@ -31,7 +32,7 @@ function spruces(winter){
   }
   for(const [x,z,height,rad] of [[-6.53,-4.59,6.86,1.55],[-6.93,-2.61,4.52,1.09],[-4.82,-5.3,4.8,1.14],
     [5.82,-4.51,5.1,1.53],[6.62,-2.22,4.32,.99],[5.91,4.93,6.04,1.26],[6.89,3.54,4.03,1.14],[5,5.46,3.4,.91]]){
-    const layers=Math.floor(height*5.7)
+    const layers=Math.floor(height*(compact?3.7:5.7))
     for(let i=0;i<layers;i++){
       const t=i/layers,y=height*(.135+t*.865),radius=rad*(1.015-t)**.81
       const n=6+Math.floor((1-t)*5)
@@ -40,8 +41,8 @@ function spruces(winter){
         const reach=radius*(.54+rnd()*.5),drop=reach*(.15+rnd()*.25)
         const tint=greens[Math.floor(rnd()*5)]
         branch(x,y,z,theta,reach,drop,.23*reach,tint,.85)
-        for(let l=0;l<7;l++){
-          const p=.25+l*.086
+        for(let l=0;l<(compact?5:7);l++){
+          const p=.25+l*(compact?.12:.086)
           const color=winter&&rnd()>.14?snow:tint
           branch(x+Math.cos(theta)*p*reach,y+.038-p*drop,z+Math.sin(theta)*p*reach,
             theta+(l%2?1:-1)*(.46+rnd()*.79),reach*(1-p)*.67,drop*.5-.062,.113*reach+.015,color,.82+rnd()*.33)
@@ -57,7 +58,7 @@ function spruces(winter){
   trees.castShadow=trees.receiveShadow=true
   return trees
 }
-function setting(winter,night){
+function setting(winter,night,compact){
   const group=new T.Group()
   function layer(width,depth,h,y,r,m){
     const mesh=new T.Mesh(new RoundedBoxGeometry(width,h,depth,4,r),new T.MeshStandardMaterial(m))
@@ -91,7 +92,8 @@ function setting(winter,night){
     slab.position.set(-4.78-.56*i,.019,3.77)
     shadow(slab.position.x,3.77,.62,.9,.42)
   }
-  group.add(spruces(winter))
+  group.add(spruces(winter,compact))
+  if(winter)group.add(holidayDecor(compact))
   for(const [x,z] of [[-6.53,-4.59],[-6.93,-2.61],[-4.82,-5.3],[5.82,-4.51],[6.62,-2.22],[5.91,4.93],[6.89,3.54],[5,5.46]]){
     const trunk=new T.Mesh(new T.CylinderGeometry(.065,.13,2,8),new T.MeshStandardMaterial({color:'#664331'}))
     trunk.position.set(x,1,z)
@@ -100,6 +102,7 @@ function setting(winter,night){
   }
   const props=new Map()
   for(const [type,x,z,angle,size] of [[3,2.52,5.63,Math.PI,1.25],[2,-2.48,5.68,0,1],[2,-6.73,.9,0,.98],[4,.54,5.75,0,.94],[4,-5.7,2.5,0,.82]]){
+    if(winter&&type===2&&x>-4){shadow(x,z,1.65,1.1,.69);continue}
     if(!props.has(type))props.set(type,makeProp(type,winter,night))
     const node=props.get(type).clone()
     node.position.set(x,0,z)
@@ -115,6 +118,7 @@ function setting(winter,night){
 }
 
 export function createShowcase(el,textures){
+  const start=performance.now()
   const renderer=new T.WebGLRenderer({canvas:el,alpha:true,antialias:true})
   renderer.shadowMap.enabled=true
   renderer.shadowMap.type=T.PCFSoftShadowMap
@@ -128,7 +132,10 @@ export function createShowcase(el,textures){
   sun.position.set(-12,18,8)
   sun.castShadow=true
   Object.assign(sun.shadow.camera,{left:-12,right:12,bottom:-12,top:12,near:.5,far:48})
-  sun.shadow.mapSize.set(2048,2048)
+  // Keep the full-detail posters. Use fewer branches and a smaller shadow map
+  // on slow renderers where building just the house takes over half a second.
+  const compact=el.isConnected&&performance.now()-start>500
+  sun.shadow.mapSize.setScalar(compact?1024:2048)
   sun.shadow.normalBias=.018
   sun.shadow.bias=-.00015
   const rim=new T.DirectionalLight('#ccedff',.7)
@@ -144,7 +151,7 @@ export function createShowcase(el,textures){
   function free(node){
     const resources=new Set()
     node.traverse(o=>{
-      if(!o.isMesh&&!o.isSprite)return
+      if(!o.isMesh&&!o.isSprite&&!o.isPoints)return
       resources.add(o.geometry)
       resources.add(o.material)
       if(o.material.map)resources.add(o.material.map)
@@ -156,7 +163,7 @@ export function createShowcase(el,textures){
       if(plot){scene.remove(plot);free(plot)}
       mode=theme
       const night=mode==='night',winter=mode==='winter'
-      plot=setting(winter,night)
+      plot=setting(winter,night,compact)
       scene.add(plot)
       snow.visible=winter
       plants.winter(winter)
@@ -166,10 +173,11 @@ export function createShowcase(el,textures){
       sun.intensity=night?.67:2.86
       sky.intensity=night?1.1:1.72
       rim.intensity=night?1.65:.8
-      house.glass.uniforms.dusk.value=night?1:0
+      house.glass.uniforms.dusk.value=night?1:winter?.86:0
       lights.visible=night
       renderer.shadowMap.needsUpdate=true
     }
+    if(compact)width=Math.min(width,620)
     const h=Math.round(width*2/3)
     if(el.width!==width||el.height!==h)renderer.setSize(width,h,false)
     const pitch=.345,r=45,y=1.31

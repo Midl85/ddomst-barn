@@ -1,4 +1,6 @@
 import './landing.css'
+import {winterTrim} from './new-year-art.js'
+import {giftsMarkup,setupGifts} from './new-year.js'
 import {icon} from './icons.js'
 import {projects,projectCode,statsFor,readProject} from './projects.js'
 import {paintLandscape} from './landscape.js'
@@ -49,6 +51,7 @@ export function createLanding(root,asset){
       <div class="wrap">
         ${logo}
         <div class="front-links" role="navigation" aria-label="На главной" id="front-links">
+          <button data-jump="gifts" class="ny-nav">${icon('Gift',18)}Подарки</button>
           <button data-jump="examples">Проекты домов</button>
           <button data-jump="tools">Возможности</button>
           <button data-jump="help">Как это работает</button>
@@ -59,12 +62,13 @@ export function createLanding(root,asset){
       </div>
     </div>
     <div role="main">
-      <section class="intro" data-theme="day">
+      <section class="intro" data-theme="winter">
         <canvas class="front-forest" width="1728" height="864" aria-hidden="true"></canvas>
         <div class="draft-grid"></div>
+        ${winterTrim()}
         <div class="wrap">
           <div class="front-copy">
-            <div class="eyebrow">${icon('Box',19)}3D-конструктор домов</div>
+            <div class="eyebrow">${icon('Snowflake',19)}Новый год 2027</div>
             <h1>Создайте дом<br><span>своей мечты<svg viewBox="0 0 360 25" aria-hidden="true">
               <path d="M2 19Q90 -1 236 4Q305 6 346 16Q364 20 351 21Q239 4 136 12Q58 16 6 24Q1 25 2 19Z" fill="currentColor"/>
               <path d="M92 21Q195 5 331 19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
@@ -74,11 +78,16 @@ export function createLanding(root,asset){
               <a class="solid-link" href="#catalog">${icon('LayoutGrid')}Выбрать дом</a>
               <a class="light-link" href="#create">${icon('Plus',22)}Создать с нуля</a>
             </div>
+            <button class="ny-invite" data-jump="gifts">
+              <span class="ny-present">${icon('Gift',29)}</span>
+              <span><b>Купоны до 100 000 ₽</b><small>Рулетка подарков · Демо</small></span>
+              ${icon('ArrowRight',22)}
+            </button>
           </div>
           <div class="demo">
             <div class="model-base">
               <div class="model-turn" role="group" aria-label="Модель дома Барн 6 на 9. Потяните в сторону или нажмите стрелку для вращения." tabindex="0">
-                <img class="model-poster" draggable="false" src="${asset('home/day.webp')}" fetchpriority="high" alt="Двухэтажный Барн с деревянным фасадом, садом и дорожкой">
+                <img class="model-poster" draggable="false" src="${asset('home/winter.webp')}" fetchpriority="high" alt="Барн 6×9 с деревянным фасадом и елями во дворе">
                 <canvas hidden aria-hidden="true"></canvas>
               </div>
               <button class="turn-note" aria-label="Повернуть дом">
@@ -90,15 +99,16 @@ export function createLanding(root,asset){
             </div>
             <div class="model-controls">
               <div class="scene-switch" role="group" aria-label="Вид участка">
-                ${scenes.map(([id,symbol,name])=>`<button data-scene="${id}" aria-pressed="${id==='day'}">${icon(symbol,18)}${name}</button>`).join('')}
+                ${scenes.map(([id,symbol,name])=>`<button data-scene="${id}" aria-pressed="${id==='winter'}">${icon(symbol,18)}${name}</button>`).join('')}
                 <button class="demo-spin" aria-label="Автовращение дома" aria-pressed="false"></button>
               </div>
-              <a class="model-link" href="#${demoCode('day')}" aria-label="Открыть Барн 6 на 9 в редакторе">Барн 6×9 ${icon('ArrowUpRight',18)}</a>
+              <a class="model-link" href="#${demoCode('winter')}" aria-label="Открыть Барн 6 на 9 в редакторе">Барн 6×9 ${icon('ArrowUpRight',18)}</a>
             </div>
           </div>
         </div>
       </section>
 
+      ${giftsMarkup()}
       <section class="wrap examples" id="examples">
         <div class="front-row">
           <h2>Проекты домов</h2>
@@ -136,6 +146,7 @@ export function createLanding(root,asset){
       <div class="wrap">${logo}${company}<button data-jump="top">Наверх ${icon('ArrowUp',18)}</button></div>
     </div>`
 
+  setupGifts($('#gifts'))
   const menu=$('.front-menu')
   function openMenu(on){
     menu.setAttribute('aria-expanded',on)
@@ -186,6 +197,7 @@ export function createLanding(root,asset){
   return {
     show(){
       if(location.hash==='#home')root.scrollTop=0
+      if(location.hash==='#gifts')$('#gifts').scrollIntoView()
       document.title='Доступный дом СТ Студия — 3D-конструктор домов'
       let code=''
       try{code=localStorage.getItem(recentKey)||''}catch{}
@@ -203,11 +215,12 @@ function setupDemo(root,asset){
   const canvas=area.querySelector('canvas'),poster=area.querySelector('img')
   const note=root.querySelector('.turn-note'),forest=root.querySelector('.front-forest')
   const switches=root.querySelectorAll('[data-scene]')
-  let theme='day',angle=openingAngle,drag,frame,settle,model,pending,active=false,failed=false
+  let theme='winter',angle=openingAngle,drag,frame,settle,model,pending,active=false,failed=false
   const spin=root.querySelector('.demo-spin'),dialog=document.querySelector('#modal')
   const motionPreference=matchMedia('(prefers-reduced-motion: reduce)')
   let auto=false,visible=false,last=0
-  const canDraw=()=>active&&visible&&!document.hidden&&!dialog.open
+  const gifts=root.querySelector('#gifts')
+  const canDraw=()=>active&&visible&&!document.hidden&&!dialog.open&&!gifts.classList.contains('spinning')
   function render(now=performance.now()){
     frame=0
     if(!model||!canDraw()||!area.clientWidth)return
@@ -250,6 +263,7 @@ function setupDemo(root,asset){
     sync()
   }).observe(area)
   document.addEventListener('visibilitychange',sync)
+  new MutationObserver(sync).observe(gifts,{attributes:true,attributeFilter:['class']})
   new MutationObserver(sync).observe(dialog,{attributes:true,attributeFilter:['open']})
   motionPreference.addEventListener('change',()=>setAuto(!motionPreference.matches))
   spin.addEventListener('click',()=>setAuto(!auto))
