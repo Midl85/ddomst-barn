@@ -177,7 +177,6 @@ export function createShowcase(el,textures){
       lights.visible=night
       renderer.shadowMap.needsUpdate=true
     }
-    if(compact)width=Math.min(width,620)
     const h=Math.round(width*2/3)
     if(el.width!==width||el.height!==h)renderer.setSize(width,h,false)
     const pitch=.345,r=45,y=1.31

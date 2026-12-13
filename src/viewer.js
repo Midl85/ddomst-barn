@@ -83,7 +83,6 @@ export function createViewer(container,textures,onAuto,initialProject,onYard){
     schedule()
   }
   const cameraState={}
-  let quality=1,slowFrames=0,lastDraw=0
   let auto=false,frame=0,last=0,spinning=0,w=0,h=0,anim=null
   const clamp=T.MathUtils.clamp
   function draw(){
@@ -113,9 +112,7 @@ export function createViewer(container,textures,onAuto,initialProject,onYard){
   }
   function schedule(){if(!frame)frame=requestAnimationFrame(run)}
   function run(now){
-    const elapsed=now-last
-    if(elapsed>64&&elapsed<1500&&lastDraw)slowFrames=Math.min(3,slowFrames+1)
-    const dt=Math.min(.16,elapsed/1000)
+    const dt=Math.min(.16,(now-last)/1000)
     frame=0
     last=now
     if(auto)cameraState.angle+=dt*.32
@@ -129,11 +126,7 @@ export function createViewer(container,textures,onAuto,initialProject,onYard){
       for(const key in anim.to)cameraState[key]=T.MathUtils.lerp(anim.from[key],anim.to[key],1-(1-t)**3)
       if(t>=1)anim=null
     }
-    const moving=!!(auto||spinning||anim||pointers.size)
-    const scale=slowFrames>=2&&moving?Math.min(.85,510/Math.max(w,h)):quality
-    if(scale!==renderer.getPixelRatio())renderer.setPixelRatio(scale)
     draw()
-    lastDraw=moving
     if(auto||spinning||anim)schedule()
   }
   function stop(){
@@ -147,8 +140,9 @@ export function createViewer(container,textures,onAuto,initialProject,onYard){
     if(!container.clientWidth||!container.clientHeight)return
     w=container.clientWidth
     h=container.clientHeight
-    quality=Math.min(2,Math.max(1.35,window.devicePixelRatio),Math.sqrt(2350000/(w*h)))
-    renderer.setPixelRatio(quality)
+    // Keep the same pixel budget while dragging, coasting and at rest.
+    const ratio=Math.min(2,Math.max(1.35,window.devicePixelRatio),Math.sqrt(2350000/(w*h)))
+    if(ratio!==renderer.getPixelRatio())renderer.setPixelRatio(ratio)
     renderer.setSize(w,h)
     schedule()
   }

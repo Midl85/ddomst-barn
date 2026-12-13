@@ -52,7 +52,7 @@ try{
   assert.ok(!firstFrame.equals(await snapshot()),'The model should turn without input')
   await spin.click()
   await spins(false)
-  // Let the final, higher resolution frame reach the compositor before sampling.
+  // Let the last frame reach the compositor before sampling.
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))))
   const still=await snapshot()
   await page.waitForTimeout(450)

@@ -221,7 +221,7 @@ function setupDemo(root,asset){
       if(last)angle+=Math.min(elapsed,250)*2*Math.PI/60000
       last=now
     }
-    const width=drag?Math.min(area.clientWidth,850):Math.min(auto?1100:1700,Math.ceil(area.clientWidth*Math.max(1.6,devicePixelRatio)))
+    const width=Math.min(1700,Math.ceil(area.clientWidth*Math.max(1.6,devicePixelRatio)))
     model.draw(angle,theme,width)
     if(!poster.hidden){
       canvas.hidden=false
@@ -314,7 +314,7 @@ function setupDemo(root,asset){
     drag.x=e.clientX
     turn(-dx*5/area.clientWidth)
   })
-  area.addEventListener('lostpointercapture',()=>{drag=null;queue()})
+  area.addEventListener('lostpointercapture',()=>{drag=null})
   area.addEventListener('keydown',e=>{
     if(['ArrowLeft','ArrowRight'].includes(e.key)){
       e.preventDefault()

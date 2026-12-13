@@ -164,7 +164,7 @@ npm run dev
 
 ## Проверка
 
-Для проверки запустите сервер командой `npm run dev`, затем в другом терминале выполните `npm run test:game`, `npm run test:guide`, `npm run test:gifts`, `npm run test:landing`, `npm test`, `npm run test:catalog`, `npm run test:workshop`, `npm run test:yard` и `npm run test:timba`. Тесты используют Chromium из `/usr/bin/chromium`. Другой путь можно задать переменной `CHROMIUM`. Автоматические проверки охватывают поиск и фильтры, геометрию новых проектов, смену моделей, старые и новые ссылки, планировки, экспорт, мобильный интерфейс, расстановку предметов и перенос участка по ссылке. Снимки сохраняются в `/tmp`. Для проверки контуров, разделения, объединения, перемещения и ссылок без браузера запустите `node test/workshop.js --geometry`.
+Для проверки запустите сервер командой `npm run dev`, затем в другом терминале выполните `npm run test:rotation`, `npm run test:game`, `npm run test:guide`, `npm run test:gifts`, `npm run test:landing`, `npm test`, `npm run test:catalog`, `npm run test:workshop`, `npm run test:yard` и `npm run test:timba`. Тесты используют Chromium из `/usr/bin/chromium`. Другой путь можно задать переменной `CHROMIUM`. Автоматические проверки охватывают поиск и фильтры, геометрию новых проектов, смену моделей, старые и новые ссылки, планировки, экспорт, мобильный интерфейс, расстановку предметов и перенос участка по ссылке. Снимки сохраняются в `/tmp`. Для проверки контуров, разделения, объединения, перемещения и ссылок без браузера запустите `node test/workshop.js --geometry`.
 
 ## Что проверить перед публикацией
 
