@@ -38,18 +38,26 @@ try{
   const spin=$('.demo-spin')
   const model=$('.model-turn canvas')
   const spins=async enabled=>assert.equal(await spin.getAttribute('aria-pressed'),String(enabled))
-  // Compare just the 3D view without the CSS snowfall over the canvas.
-  const snapshot=()=>model.screenshot({animations:'disabled'})
+  // Compare the facade only. Snow and the hanging ornaments near the outer
+  // edges of the transparent canvas have their own animations.
+  await page.addStyleTag({content:'.snow-drift{visibility:hidden!important}'})
   await model.waitFor()
+  await page.evaluate(()=>document.fonts.ready)
+  const {x,y,width,height}=await model.boundingBox()
+  const clip={x:x+width*.3,y:y+height*.3,width:width*.4,height:height*.4}
+  const snapshot=()=>page.screenshot({clip})
   await spins(true)
   const firstFrame=await snapshot()
   await page.waitForTimeout(800)
   assert.ok(!firstFrame.equals(await snapshot()),'The model should turn without input')
   await spin.click()
   await spins(false)
+  // Let the final, higher resolution frame reach the compositor before sampling.
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))))
   const still=await snapshot()
   await page.waitForTimeout(450)
-  assert.ok(still.equals(await snapshot()),'Paused model should stay still')
+  const paused=await snapshot()
+  assert.ok(still.equals(paused),'Paused model should stay still')
   await spin.click()
   await spins(true)
   await $('.model-turn').click()
