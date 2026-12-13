@@ -78,7 +78,7 @@ try{
   await $('#modal .close').click()
   await page.waitForFunction(()=>location.hash==='')
   assert.equal(await $('#view canvas').count(),0)
-  for(const theme of ['day','night','winter']){
+  for(const [theme,winter,night] of [['night',true,true],['summer',false,true],['day',false,false],['winter',true,false]]){
     const scene=$('[data-scene='+theme+']')
     await scene.click()
     assert.equal(await scene.getAttribute('aria-pressed'),'true')
@@ -87,10 +87,10 @@ try{
     const result=readProject(code)
     assert.equal(result.project.id,'barn')
     assert.deepEqual(result.settings,demoFinish)
-    assert.deepEqual(result.plot,demoPlot(theme==='winter'))
-    assert.equal(!!result.evening,theme==='night')
+    assert.deepEqual(result.plot,demoPlot(winter))
+    assert.equal(!!result.evening,night)
   }
-  console.log('Day, winter, night and editable links passed')
+  console.log('All season and light combinations and editable links passed')
   const box=await $('.model-turn').boundingBox()
   await page.mouse.move(box.x+box.width*.3,box.y+box.height*.52)
   await page.mouse.down()
@@ -130,13 +130,11 @@ try{
   await page.goBack()
   await $('#landing').waitFor()
   await $('[data-jump=tools]').click()
-  for(const id of [1,2,3,0]){
-    await $('[data-feature="'+id+'"]').click()
-    await $('#feature-'+id).waitFor()
-    await $('.feature-image img').evaluate(img=>img.decode())
-    assert.equal(await $('.feature-image').getAttribute('href'),await $('#feature-'+id+' a').getAttribute('href'))
+  for(const id of [0,1,2,3]){
+    await $('[data-step="'+id+'"]').click()
+    assert.equal(await $('#guide-player a').getAttribute('href'),['#catalog','#barn','#barn','#barn~e1'][id])
   }
-  await $('#feature-0 a').click()
+  await $('#guide-player a').click()
   await editor('barn')
   await $('#board:not([hidden])').waitFor()
   await home()

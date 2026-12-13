@@ -15,7 +15,7 @@ try{
     const canvas=document.createElement('canvas')
     const model=createShowcase(canvas,await makeTextures())
     const frames={}
-    for(const theme of ['day','night','winter']){
+    for(const theme of ['day','night','winter','winter-night']){
       model.draw(openingAngle,theme,1692)
       frames[theme]=canvas.toDataURL('image/webp',.94).split(',')[1]
     }

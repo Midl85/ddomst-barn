@@ -1,4 +1,5 @@
 import './landing.css'
+import {guideMarkup,setupGuide} from './guide.js'
 import {winterTrim} from './new-year-art.js'
 import {giftsMarkup,setupGifts} from './new-year.js'
 import {icon} from './icons.js'
@@ -7,13 +8,10 @@ import {paintLandscape} from './landscape.js'
 import {makeTextures} from './textures.js'
 import {demoFinish,demoPlot,openingAngle,createShowcase} from './showcase.js'
 
-const demoCode=theme=>projectCode(projects.barn,demoFinish,theme==='night',demoPlot(theme==='winter'))
-const scenes=[['day','Sun','День'],['night','Moon','Ночь'],['winter','Snowflake','Зима']]
-const features=[
-  ['plan','Планировка','Перетащите перегородку, разделите комнату на две или объедините соседние. Площадь помещений пересчитается сразу.','workshop','barn~e1','Изменить планировку'],
-  ['facade','Отделка дома','Примерьте сайдинг, фасадную плитку или имитацию бруса. Подберите к ним цвет кровли, окон и подшивки свесов.','evening','barn~v','Подобрать отделку'],
-  ['Trees','Участок','Посадите ели и яблони, поставьте качели, зажгите фонари. Посмотрите, как сад будет выглядеть в снегу.','yard',demoCode('day'),'Обустроить участок'],
-  ['PencilRuler','Дом с нуля','Задайте размеры и этажность, выберите форму крыши, окна и веранду. Затем спланируйте комнаты на каждом этаже.','creative','create','Создать дом']
+const demoCode=(season='winter',light='day')=>projectCode(projects.barn,demoFinish,light==='night',demoPlot(season==='winter'))
+const scenes=[
+  ['Время года',['winter','Snowflake','Зима'],['summer','Leaf','Лето']],
+  ['Время суток',['day','Sun','День'],['night','Moon','Ночь']]
 ]
 const answers=[
   ['С чего начать?', 'Откройте каталог и укажите площадь, этажность и число спален. Выберите дом и потяните за него мышью или пальцем, чтобы рассмотреть со всех сторон. Для своего проекта нажмите «Создать с нуля».'],
@@ -52,8 +50,8 @@ export function createLanding(root,asset){
         ${logo}
         <div class="front-links" role="navigation" aria-label="На главной" id="front-links">
           <button data-jump="gifts" class="ny-nav">${icon('Gift',18)}Подарки</button>
-          <button data-jump="examples">Проекты домов</button>
           <button data-jump="tools">Возможности</button>
+          <button data-jump="examples">Проекты домов</button>
           <button data-jump="help">Как это работает</button>
           ${company}
         </div>
@@ -62,7 +60,7 @@ export function createLanding(root,asset){
       </div>
     </div>
     <div role="main">
-      <section class="intro" data-theme="winter">
+      <section class="intro" data-theme="winter" data-season="winter" data-light="day">
         <canvas class="front-forest" width="1728" height="864" aria-hidden="true"></canvas>
         <div class="draft-grid"></div>
         ${winterTrim()}
@@ -99,16 +97,19 @@ export function createLanding(root,asset){
             </div>
             <div class="model-controls">
               <div class="scene-switch" role="group" aria-label="Вид участка">
-                ${scenes.map(([id,symbol,name])=>`<button data-scene="${id}" aria-pressed="${id==='winter'}">${icon(symbol,18)}${name}</button>`).join('')}
+                ${scenes.map(([label,...options])=>`<div role="group" aria-label="${label}">
+                  ${options.map(([id,symbol,name],i)=>`<button data-scene="${id}" aria-pressed="${i===0}">${icon(symbol,18)}${name}</button>`).join('')}
+                </div>`).join('')}
                 <button class="demo-spin" aria-label="Автовращение дома" aria-pressed="false"></button>
               </div>
-              <a class="model-link" href="#${demoCode('winter')}" aria-label="Открыть Барн 6 на 9 в редакторе">Барн 6×9 ${icon('ArrowUpRight',18)}</a>
+              <a class="model-link" href="#${demoCode()}" aria-label="Открыть Барн 6 на 9 в редакторе">Барн 6×9 ${icon('ArrowUpRight',18)}</a>
             </div>
           </div>
         </div>
       </section>
 
       ${giftsMarkup()}
+      ${guideMarkup(asset,demoCode('summer'))}
       <section class="wrap examples" id="examples">
         <div class="front-row">
           <h2>Проекты домов</h2>
@@ -121,22 +122,6 @@ export function createLanding(root,asset){
         <div class="house-list">${cards(asset)}</div>
       </section>
 
-      <section id="tools">
-        <div class="wrap">
-          <div>
-            <h2>Возможности Студии</h2>
-            <div class="feature-list">${features.map(([symbol,name,desc,,code,link],i)=>`
-              <div class="tool-item">
-                <button aria-controls="feature-${i}" data-feature="${i}">${icon(symbol,23)}${name}${icon('ChevronDown',19)}</button>
-                <div id="feature-${i}" hidden><p>${desc}</p>
-                  <a href="#${code}">${link}${icon('ArrowRight',19)}</a>
-                </div>
-              </div>`).join('')}
-            </div>
-          </div>
-          <a class="feature-image"><img loading="lazy" alt=""></a>
-        </div>
-      </section>
       <section class="wrap" id="help">
         <h2>Как это работает</h2>
         <div>${answers.map(([question,answer])=>`<details><summary>${question}${icon('Plus',23)}</summary><p>${answer}</p></details>`).join('')}</div>
@@ -147,6 +132,7 @@ export function createLanding(root,asset){
     </div>`
 
   setupGifts($('#gifts'))
+  setupGuide($('#tools'))
   const menu=$('.front-menu')
   function openMenu(on){
     menu.setAttribute('aria-expanded',on)
@@ -159,19 +145,6 @@ export function createLanding(root,asset){
     prev.disabled=track.scrollLeft<2
     next.disabled=track.scrollWidth-track.clientWidth-track.scrollLeft<2
   }
-  function feature(index){
-    const [,,,img,code,link]=features[index]
-    for(const button of all('[data-feature]')){
-      const on=button.dataset.feature===index
-      button.setAttribute('aria-expanded',on)
-      button.nextElementSibling.hidden=!on
-    }
-    const preview=$('.feature-image')
-    preview.href='#'+code
-    preview.setAttribute('aria-label',link)
-    preview.firstChild.src=asset('home/'+img+'.webp')
-  }
-  feature('0')
   track.addEventListener('scroll',arrows)
   new ResizeObserver(arrows).observe(track)
   root.addEventListener('keydown',e=>{
@@ -185,19 +158,18 @@ export function createLanding(root,asset){
     if(button===menu)return openMenu(menu.getAttribute('aria-expanded')==='false')
     if(menu.getAttribute('aria-expanded')==='true')openMenu(false)
     if(!button)return
-    const {jump,slideHome,feature:index}=button.dataset
+    const {jump,slideHome}=button.dataset
     if(jump==='top'||button.classList.contains('brand')){
       e.preventDefault()
       root.scrollTo({top:0,behavior:motion()})
     }else if(jump)$('#'+jump).scrollIntoView({behavior:motion()})
     if(slideHome)track.scrollBy({left:slideHome*(track.children[1].offsetLeft-track.children[0].offsetLeft),behavior:motion()})
-    if(index)feature(index)
   })
   const demo=setupDemo(root,asset)
   return {
     show(){
       if(location.hash==='#home')root.scrollTop=0
-      if(location.hash==='#gifts')$('#gifts').scrollIntoView()
+      if(['#gifts','#tools'].includes(location.hash))$(location.hash).scrollIntoView()
       document.title='Доступный дом СТ Студия — 3D-конструктор домов'
       let code=''
       try{code=localStorage.getItem(recentKey)||''}catch{}
@@ -215,7 +187,8 @@ function setupDemo(root,asset){
   const canvas=area.querySelector('canvas'),poster=area.querySelector('img')
   const note=root.querySelector('.turn-note'),forest=root.querySelector('.front-forest')
   const switches=root.querySelectorAll('[data-scene]')
-  let theme='winter',angle=openingAngle,drag,frame,settle,model,pending,active=false,failed=false
+  const intro=root.querySelector('.intro')
+  let season='winter',light='day',theme='winter',angle=openingAngle,drag,frame,settle,model,pending,active=false,failed=false
   const spin=root.querySelector('.demo-spin'),dialog=document.querySelector('#modal')
   const motionPreference=matchMedia('(prefers-reduced-motion: reduce)')
   let auto=false,visible=false,last=0
@@ -272,14 +245,17 @@ function setupDemo(root,asset){
     const scale=Math.min(2,1800/forest.clientWidth,1024/forest.clientHeight)
     forest.width=Math.round(forest.clientWidth*scale)
     forest.height=Math.round(forest.clientHeight*scale)
-    paintLandscape(forest,forest.width*(theme==='night'?1.19:1.12),theme==='night',{winter:theme==='winter'})
+    paintLandscape(forest,forest.width*(light==='night'?1.19:1.12),light==='night',{winter:season==='winter'})
   }
   new ResizeObserver(backdrop).observe(forest)
   function changeTheme(value){
-    theme=value
-    root.querySelector('.intro').dataset.theme=theme
-    root.querySelector('.model-link').href='#'+demoCode(theme)
-    switches.forEach(btn=>btn.setAttribute('aria-pressed',btn.dataset.scene===theme))
+    if(value===season||value===light)return
+    if(value==='winter'||value==='summer')season=value
+    else light=value
+    theme=season==='summer'?light:light==='night'?'winter-night':'winter'
+    Object.assign(intro.dataset,{season,light,theme})
+    root.querySelector('.model-link').href='#'+demoCode(season,light)
+    switches.forEach(btn=>btn.setAttribute('aria-pressed',[season,light].includes(btn.dataset.scene)))
     backdrop()
     last=0
     if(model)queue()

@@ -162,7 +162,7 @@ export function createShowcase(el,textures){
     if(theme!==mode){
       if(plot){scene.remove(plot);free(plot)}
       mode=theme
-      const night=mode==='night',winter=mode==='winter'
+      const night=mode==='night'||mode==='winter-night',winter=mode==='winter'||mode==='winter-night'
       plot=setting(winter,night,compact)
       scene.add(plot)
       snow.visible=winter
