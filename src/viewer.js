@@ -11,6 +11,10 @@ import {paintLandscape} from './landscape.js'
 
 const builders={barn:createHouse,svoi:createSvoi,timbaxl:createTimba}
 
+export function buildModel(textures,project){
+  return (builders[project.id]||createCatalogHouse)(textures,project)
+}
+
 export function createViewer(container,textures,onAuto,initialProject,onYard){
   const renderer=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'})
   renderer.shadowMap.enabled=true
@@ -256,7 +260,7 @@ export function createViewer(container,textures,onAuto,initialProject,onYard){
     stop()
     if(!models.has(next.id)){
       if(models.size>=2)release(models.values().next().value)
-      const design=(builders[next.id]||createCatalogHouse)(textures,next)
+      const design=buildModel(textures,next)
       design.id=next.id
       design.snow=roofSnow(design)
       design.garden=garden(next.id,next.design)

@@ -9,8 +9,9 @@
   <link rel="icon" type="image/svg+xml" href="./logo.svg">
 </head>
 <body>
-  <script>if(!location.hash||location.hash==="#home")document.body.classList.add("landing")</script>
+  <script>if(["","#home","#tools","#gifts","#game"].includes(location.hash))document.body.classList.add("landing")</script>
   <div id="landing"></div>
+  <div id="game" role="main" hidden></div>
   <header>
     <a class="brand" href="#home" aria-label="На главную Студии">
       <img src="./logo.svg" width="388" height="193" alt="Доступный дом СТ">

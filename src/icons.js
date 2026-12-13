@@ -1,10 +1,10 @@
 import {
-  House, Hammer, Drill, PaintRoller, HardHat, Gift, Ticket, ArrowRight, ArrowUp, Menu, Combine, Columns2, Rows2, Redo2, PencilRuler, Search, Trees, Leaf, Snowflake, Sparkles, ChevronLeft, ChevronRight, RotateCw, Trash2, LayoutGrid, Moon, Camera, RotateCcw, Share2, Download, Box, Scan, Maximize, Minimize, Focus, Plus, Minus, Check,
+  Gamepad2, Volume2, VolumeX, Star, House, Hammer, Drill, PaintRoller, HardHat, Gift, Ticket, ArrowRight, ArrowUp, Menu, Combine, Columns2, Rows2, Redo2, PencilRuler, Search, Trees, Leaf, Snowflake, Sparkles, ChevronLeft, ChevronRight, RotateCw, Trash2, LayoutGrid, Moon, Camera, RotateCcw, Share2, Download, Box, Scan, Maximize, Minimize, Focus, Plus, Minus, Check,
   ChevronDown, ChevronUp, BedDouble, Layers, X, Link2, Copy, ExternalLink, MoveHorizontal, Mouse,
   Printer, Ruler, Rotate3D, Play, Pause, Sun, ArrowUpRight, CircleHelp, LayoutDashboard, FileDown, Info, SlidersHorizontal, ImageDown, Undo2
 } from 'lucide'
 
-const icons={House, Hammer, Drill, PaintRoller, HardHat, Gift, Ticket, ArrowRight, ArrowUp, Menu, Combine, Columns2, Rows2, Redo2, PencilRuler, Search,Trees,Leaf,Snowflake,Sparkles,ChevronLeft,ChevronRight,RotateCw,Trash2,LayoutGrid,Moon,Camera,RotateCcw,Share2,Download,Box,Scan,Maximize,Minimize,Focus,Plus,Minus,Check,ChevronDown,ChevronUp,BedDouble,Layers,X,Link2,Copy,ExternalLink,Mouse,MoveHorizontal,Printer,Ruler,Rotate3D,Play,Pause,Sun,ArrowUpRight,CircleHelp,LayoutDashboard,FileDown,Info,SlidersHorizontal,ImageDown,Undo2}
+const icons={Gamepad2, Volume2, VolumeX, Star, House, Hammer, Drill, PaintRoller, HardHat, Gift, Ticket, ArrowRight, ArrowUp, Menu, Combine, Columns2, Rows2, Redo2, PencilRuler, Search,Trees,Leaf,Snowflake,Sparkles,ChevronLeft,ChevronRight,RotateCw,Trash2,LayoutGrid,Moon,Camera,RotateCcw,Share2,Download,Box,Scan,Maximize,Minimize,Focus,Plus,Minus,Check,ChevronDown,ChevronUp,BedDouble,Layers,X,Link2,Copy,ExternalLink,Mouse,MoveHorizontal,Printer,Ruler,Rotate3D,Play,Pause,Sun,ArrowUpRight,CircleHelp,LayoutDashboard,FileDown,Info,SlidersHorizontal,ImageDown,Undo2}
 const lines={
   facade:'M2 10.1 12 2l10 8.1 M4.3 8.5v12.7h15.4V8.5 M9.5 21.2v-8h5v8 M7.6 8.6h8.8',
   roof:'M1.8 13.4 8.3 4.7H16l6 8.7h-7.5L8.3 4.7 M4.2 12.2v7h15.6v-5.8 M12.8 11.6v7.6 M7.4 15h2.1 M12.5 4.8 18.5 13',

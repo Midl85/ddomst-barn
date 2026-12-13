@@ -1,4 +1,6 @@
 import './landing.css'
+import {carPicture} from './game-art.js'
+import {storeKey,restore} from './game-story.js'
 import {guideMarkup,setupGuide} from './guide.js'
 import {winterTrim} from './new-year-art.js'
 import {giftsMarkup,setupGifts} from './new-year.js'
@@ -49,6 +51,7 @@ export function createLanding(root,asset){
       <div class="wrap">
         ${logo}
         <div class="front-links" role="navigation" aria-label="На главной" id="front-links">
+          <a class="sg-nav" href="#game">${icon('Gamepad2',20)}Игра</a>
           <button data-jump="gifts" class="ny-nav">${icon('Gift',18)}Подарки</button>
           <button data-jump="tools">Возможности</button>
           <button data-jump="examples">Проекты домов</button>
@@ -108,6 +111,16 @@ export function createLanding(root,asset){
         </div>
       </section>
 
+      <a class="sg-invite" href="#game">
+        <div class="wrap">
+          ${carPicture()}
+          <div><small>${icon('Gamepad2',18)} Сюжетная игра</small>
+            <b>Дом к Новому году</b>
+            <p>Постройте дом для семьи — от первой сваи до новоселья.</p>
+          </div>
+          <span><strong>Начать игру</strong>${icon('ArrowRight',21)}</span>
+        </div>
+      </a>
       ${giftsMarkup()}
       ${guideMarkup(asset,demoCode('summer'))}
       <section class="wrap examples" id="examples">
@@ -176,6 +189,10 @@ export function createLanding(root,asset){
       const recent=code&&readProject(code)
       $('.front-start').href=recent?'#'+code:'#barn'
       $('.front-start span').textContent=recent?'Продолжить проект':'Открыть Студию'
+      try{
+        const phase=restore(localStorage.getItem(storeKey)).phase
+        $('.sg-invite strong').textContent=phase==='intro'?'Начать игру':phase==='finish'?'Мой подарок':'Продолжить игру'
+      }catch{}
       demo.show()
     },
     hide(){openMenu(false);demo.hide()}

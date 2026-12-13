@@ -15,6 +15,7 @@ import {createPanel} from './panel.js'
 import {encode,summary} from './catalog.js'
 import {projects,defaultProject,titleFor,statsFor,projectCode,readProject} from './projects.js'
 import {icon} from './icons.js'
+import {createGame} from './game.js'
 import {createLanding,rememberRecent} from './landing.js'
 
 const isHome=()=>['','#home','#gifts','#tools'].includes(location.hash)
@@ -482,7 +483,20 @@ dialog.addEventListener('close',()=>{
   if(onLanding())history.back()
   else history.replaceState(null,'','#'+currentCode())
 })
-let landing,started=false
+let landing,game,started=false
+function showGame(){
+  if(dialog.open)dialog.close()
+  viewer?.stop()
+  closeWorkshop(false)
+  expand(false)
+  angles(false)
+  landing?.hide()
+  document.body.classList.add('landing')
+  $('#landing').hidden=true
+  $('#game').hidden=false
+  game??=createGame($('#game'),asset)
+  game.show()
+}
 function showHome(){
   if(dialog.open)dialog.close()
   viewer?.stop()
@@ -494,12 +508,18 @@ function showHome(){
   landing.show()
 }
 window.addEventListener('hashchange',()=>{
+  if(location.hash==='#game')return showGame()
+  if(!$('#game').hidden){
+    game.hide()
+    $('#game').hidden=true
+    $('#landing').hidden=false
+  }
   if(isHome())return showHome()
   const fromHome=onLanding()
   // Keep the landing under the picker until the visitor chooses a house.
   if(fromHome&&location.hash==='#catalog')return catalog()
   if(fromHome){
-    landing.hide()
+    landing?.hide()
     document.body.classList.remove('landing')
     mode(false)
   }
@@ -540,7 +560,8 @@ function startEditor(){
     $('#loading').innerHTML='Не удалось открыть 3D-модель. Проверьте поддержку WebGL 2 и обновите страницу.'
   })
 }
-if(isHome())showHome()
+if(location.hash==='#game')showGame()
+else if(isHome())showHome()
 else{
   if(location.hash==='#catalog')catalog()
   startEditor()

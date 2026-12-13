@@ -11,6 +11,7 @@
     "test:landing": "node test/landing.js",
     "test:guide": "node test/guide.js",
     "render:guide": "node scripts/guide-frames.js",
+    "test:game": "node test/game.js",
     "test:gifts": "node test/gifts.js",
     "render:home": "node scripts/home-posters.js",
     "test:catalog": "node test/catalog.js",
